@@ -864,7 +864,7 @@ export const TableMakerPanel: React.FC<TableMakerPanelProps> = ({ onSwitchMode }
                         : `radial-gradient(circle at 50% 30%, rgba(255, 255, 255, 0.08) 0%, rgba(0, 0, 0, 0.35) 100%)`,
                     fontFamily:
                       "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
-                    padding: '28px 26px 28px 26px',
+                    padding: '22px 16px 22px 16px',
                   }}
                 >
                   {/* Royal Blue Geometric Background Shapes (Option 1) */}
@@ -885,9 +885,9 @@ export const TableMakerPanel: React.FC<TableMakerPanelProps> = ({ onSwitchMode }
                   )}
 
                   {/* Top Header */}
-                  <div className="relative z-10 flex flex-col items-center justify-center text-center mb-5">
+                  <div className="relative z-10 flex flex-col items-center justify-center text-center mb-3.5">
                     <svg
-                      className="h-4 w-auto mb-2.5"
+                      className="h-3.5 w-auto mb-2"
                       viewBox="0 0 130 28"
                       fill="none"
                       xmlns="http://www.w3.org/2000/svg"
@@ -900,19 +900,19 @@ export const TableMakerPanel: React.FC<TableMakerPanelProps> = ({ onSwitchMode }
                       </g>
                     </svg>
 
-                    <div className="inline-flex items-center gap-2.5 px-5 py-1.5 rounded-full bg-[#041C48]/80 border border-white/20 shadow-md mb-3">
+                    <div className="inline-flex items-center gap-2.5 px-5 py-1.5 rounded-full bg-[#041C48]/80 border border-white/20 shadow-md mb-2">
                       <img
                         src={currentLeague.logo}
                         alt={currentLeague.name}
                         className="h-6 w-auto object-contain"
                       />
-                      <span className="text-[13px] font-black uppercase tracking-widest text-white">
+                      <span className="text-[14px] font-black uppercase tracking-widest text-white">
                         {currentLeague.name}
                       </span>
                     </div>
 
                     <h1
-                      className="text-[44px] font-black uppercase text-white tracking-wider leading-none"
+                      className="text-[50px] font-black uppercase text-white tracking-wider leading-none"
                       style={{
                         letterSpacing: '2px',
                         textShadow: '0 4px 14px rgba(0, 0, 0, 0.35)',
@@ -922,7 +922,7 @@ export const TableMakerPanel: React.FC<TableMakerPanelProps> = ({ onSwitchMode }
                       {customTitle}
                     </h1>
                     <div
-                      className="text-[14px] font-extrabold uppercase text-sky-200 mt-1.5"
+                      className="text-[15px] font-extrabold uppercase text-sky-200 mt-1"
                       style={{ letterSpacing: '2.5px' }}
                     >
                       {customSubtitle}
@@ -932,15 +932,15 @@ export const TableMakerPanel: React.FC<TableMakerPanelProps> = ({ onSwitchMode }
                   {/* STANDINGS TABLE CARD CONTAINER */}
                   <div className="relative z-10 bg-[#041C48]/75 rounded-2xl border border-white/15 overflow-hidden shadow-2xl">
                     {/* Table Column Headers */}
-                    <div className="flex items-center px-5 py-3.5 bg-[#021230]/85 border-b border-white/15 text-slate-200 text-[15px] font-black uppercase tracking-wider">
+                    <div className="flex items-center px-3.5 py-3 bg-[#021230]/85 border-b border-white/15 text-slate-200 text-[17px] font-black uppercase tracking-wider">
                       <div className="w-12 text-center">POS</div>
-                      <div className="flex-1 pl-3.5">CLUB</div>
-                      <div className="flex items-center gap-1.5 text-right">
-                        <div className="w-11 text-center font-black">P</div>
-                        <div className="w-11 text-center font-black">W</div>
-                        <div className="w-11 text-center font-black">D</div>
-                        <div className="w-11 text-center font-black">L</div>
-                        <div className="w-[74px] text-center font-black text-amber-300">PTS</div>
+                      <div className="flex-1 pl-2.5">CLUB</div>
+                      <div className="flex items-center gap-1 text-right">
+                        <div className="w-12 text-center font-black">P</div>
+                        <div className="w-12 text-center font-black">W</div>
+                        <div className="w-12 text-center font-black">D</div>
+                        <div className="w-12 text-center font-black">L</div>
+                        <div className="w-[84px] text-center font-black text-amber-300">PTS</div>
                       </div>
                     </div>
 
@@ -953,11 +953,11 @@ export const TableMakerPanel: React.FC<TableMakerPanelProps> = ({ onSwitchMode }
                       <div className="divide-y divide-white/10">
                         {displayedRows.map((row, idx) => {
                           const isEven = idx % 2 === 0;
-                          const rowPad = displayedRows.length <= 10 ? 'py-3' : 'py-2';
+                          const rowPad = displayedRows.length <= 10 ? 'py-2.5' : 'py-1.5';
                           return (
                             <div
                               key={row.rank}
-                              className={`flex items-center px-5 ${rowPad} relative transition-colors ${
+                              className={`flex items-center px-3.5 ${rowPad} relative transition-colors ${
                                 isEven ? 'bg-white/[0.04]' : 'bg-transparent'
                               }`}
                             >
@@ -972,7 +972,7 @@ export const TableMakerPanel: React.FC<TableMakerPanelProps> = ({ onSwitchMode }
                               {/* Rank POS */}
                               <div className="w-12 flex items-center justify-center">
                                 <span
-                                  className="w-9 h-9 flex items-center justify-center rounded-xl text-[18px] font-black"
+                                  className="w-10 h-10 flex items-center justify-center rounded-xl text-[21px] font-black"
                                   style={{
                                     backgroundColor: row.zoneColor
                                       ? `${row.zoneColor}35`
@@ -988,43 +988,43 @@ export const TableMakerPanel: React.FC<TableMakerPanelProps> = ({ onSwitchMode }
                               </div>
 
                               {/* Club Crest & Name */}
-                              <div className="flex-1 flex items-center gap-3.5 pl-3.5 min-w-0 pr-2">
+                              <div className="flex-1 flex items-center gap-3 pl-2.5 min-w-0 pr-1.5">
                                 {row.team.logo ? (
-                                  <div className="w-10 h-10 rounded-xl bg-white p-1 flex items-center justify-center shadow-sm flex-shrink-0">
+                                  <div className="w-11 h-11 rounded-xl bg-white p-1 flex items-center justify-center shadow-sm flex-shrink-0">
                                     <img
                                       src={row.team.logo}
                                       alt={row.team.displayName}
-                                      className="w-8 h-8 object-contain"
+                                      className="w-9 h-9 object-contain"
                                     />
                                   </div>
                                 ) : (
-                                  <div className="w-10 h-10 rounded-xl bg-white/20 flex items-center justify-center text-sm flex-shrink-0">
+                                  <div className="w-11 h-11 rounded-xl bg-white/20 flex items-center justify-center text-base flex-shrink-0">
                                     ⚽
                                   </div>
                                 )}
-                                <span className="font-black text-[22px] text-white truncate tracking-tight">
+                                <span className="font-black text-[26px] text-white truncate tracking-tight leading-tight">
                                   {row.team.displayName}
                                 </span>
                               </div>
 
                               {/* Stats Columns: P, W, D, L, PTS */}
-                              <div className="flex items-center gap-1.5 text-right">
-                                <div className="w-11 text-center font-extrabold text-[21px] text-white">
+                              <div className="flex items-center gap-1 text-right">
+                                <div className="w-12 text-center font-black text-[25px] text-white">
                                   {row.p}
                                 </div>
-                                <div className="w-11 text-center font-extrabold text-[21px] text-slate-200">
+                                <div className="w-12 text-center font-black text-[25px] text-slate-200">
                                   {row.w}
                                 </div>
-                                <div className="w-11 text-center font-extrabold text-[21px] text-slate-200">
+                                <div className="w-12 text-center font-black text-[25px] text-slate-200">
                                   {row.d}
                                 </div>
-                                <div className="w-11 text-center font-extrabold text-[21px] text-slate-200">
+                                <div className="w-12 text-center font-black text-[25px] text-slate-200">
                                   {row.l}
                                 </div>
 
                                 {/* Points Highlight */}
-                                <div className="w-[74px] flex items-center justify-center">
-                                  <span className="inline-flex items-center justify-center min-w-[54px] px-3 py-1 rounded-xl font-black text-[22px] bg-amber-400 text-slate-950 shadow-md">
+                                <div className="w-[84px] flex items-center justify-center">
+                                  <span className="inline-flex items-center justify-center min-w-[64px] px-3 py-1 rounded-xl font-black text-[26px] bg-amber-400 text-slate-950 shadow-md leading-tight">
                                     {row.pts}
                                   </span>
                                 </div>
@@ -1037,7 +1037,7 @@ export const TableMakerPanel: React.FC<TableMakerPanelProps> = ({ onSwitchMode }
                   </div>
 
                   {/* Footer Branding Logo */}
-                  <div className="relative z-10 flex items-center justify-center mt-6">
+                  <div className="relative z-10 flex items-center justify-center mt-4">
                     <img
                       src={brandLogo === 'fb' ? '/logos/inkhel-xtra-goal.png' : '/logos/inkhel-wa-goal.png?v=3'}
                       alt={brandLogo === 'fb' ? 'Inkhel Xtra' : 'Inkhel'}
