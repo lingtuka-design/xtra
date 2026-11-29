@@ -54,25 +54,11 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
   const scorer = (url.searchParams.get('scorer') || '').trim();
   const minute = (url.searchParams.get('minute') || '').trim();
 
-  const waPillCss = `
-    .wa-brand-pill {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      padding: 8px 26px;
-      background: rgba(255, 255, 255, 0.96);
-      border-radius: 999px;
-      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.28);
-    }
-    .footer-brand .wa-brand-pill img {
-      height: 40px;
-      width: auto;
-      display: block;
-    }`;
+  const waPillCss = '';
 
   const brandFooterHtml = isFb
     ? `<div class="footer-brand"><img src="https://xtra-byd.pages.dev/logos/inkhel-xtra-goal.png" alt="Inkhel Xtra" /></div>`
-    : `<div class="footer-brand"><div class="wa-brand-pill"><img src="https://xtra-byd.pages.dev/logos/inkhel-wa-goal.png" alt="Inkhel" /></div></div>`;
+    : `<div class="footer-brand"><img src="https://xtra-byd.pages.dev/logos/inkhel-wa-goal.png?v=2" alt="Inkhel" /></div>`;
 
   // EXACT MINIMAL NO GOAL CARD (VAR Disallowed - Red #A80A24)
   if (isNoGoal) {
