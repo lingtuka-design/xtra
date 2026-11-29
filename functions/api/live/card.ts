@@ -33,6 +33,7 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
   const type = (url.searchParams.get('type') || '').toLowerCase();
   const rawStatus = (url.searchParams.get('status') || 'FT').toUpperCase();
   const isRatings = type === 'ratings' || rawStatus === 'RATINGS' || rawStatus.includes('RATING');
+  const isStats = type === 'stats' || rawStatus === 'STATS' || rawStatus.includes('STAT');
   const isLineup = type === 'lineup' || rawStatus === 'LINEUP' || rawStatus === 'XI' || rawStatus.includes('STARTING');
   const isGoal = type === 'goal' || rawStatus === 'GOAL';
   const isNoGoal = type === 'no_goal' || rawStatus === 'NO_GOAL' || rawStatus === 'NO GOAL' || type === 'disallowed';
@@ -772,6 +773,376 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
 </html>`;
 
     return new Response(ratingsHtml, {
+      headers: {
+        'Content-Type': 'text/html; charset=utf-8',
+        'Cache-Control': 'public, max-age=3600',
+      },
+    });
+  }
+
+  if (isStats) {
+    const homeScore = url.searchParams.get('homeScore') || '0';
+    const awayScore = url.searchParams.get('awayScore') || '0';
+    const leagueLogoUrl = resolveLeagueLogo(league);
+
+    const homePossession = url.searchParams.get('homePossession') || '50%';
+    const awayPossession = url.searchParams.get('awayPossession') || '50%';
+    const homeShots = url.searchParams.get('homeShots') || '0';
+    const awayShots = url.searchParams.get('awayShots') || '0';
+    const homeShotsOnTarget = url.searchParams.get('homeShotsOnTarget') || '0';
+    const awayShotsOnTarget = url.searchParams.get('awayShotsOnTarget') || '0';
+    const homePasses = (url.searchParams.get('homePasses') || '').trim();
+    const awayPasses = (url.searchParams.get('awayPasses') || '').trim();
+    const homeCorners = url.searchParams.get('homeCorners') || '0';
+    const awayCorners = url.searchParams.get('awayCorners') || '0';
+    const homeFouls = url.searchParams.get('homeFouls') || '0';
+    const awayFouls = url.searchParams.get('awayFouls') || '0';
+    const homeSaves = (url.searchParams.get('homeSaves') || '').trim();
+    const awaySaves = (url.searchParams.get('awaySaves') || '').trim();
+    const homeYellowCards = url.searchParams.get('homeYellowCards') || '0';
+    const awayYellowCards = url.searchParams.get('awayYellowCards') || '0';
+    const homeRedCards = (url.searchParams.get('homeRedCards') || '0').trim();
+    const awayRedCards = (url.searchParams.get('awayRedCards') || '0').trim();
+
+    const buildStatRow = (label: string, leftDisplay: string, rightDisplay: string) => {
+      const leftNum = parseFloat(leftDisplay.replace('%', '')) || 0;
+      const rightNum = parseFloat(rightDisplay.replace('%', '')) || 0;
+      const total = leftNum + rightNum;
+      const leftPct = total > 0 ? ((leftNum / total) * 100).toFixed(1) : '50.0';
+      const rightPct = total > 0 ? ((rightNum / total) * 100).toFixed(1) : '50.0';
+      const leftClass = leftNum > rightNum ? ' leader-home' : '';
+      const rightClass = rightNum > leftNum ? ' leader-away' : '';
+
+      return `
+      <div class="stat-row">
+        <div class="stat-top">
+          <span class="stat-val left${leftClass}">${leftDisplay}</span>
+          <span class="stat-label">${label}</span>
+          <span class="stat-val right${rightClass}">${rightDisplay}</span>
+        </div>
+        <div class="bar-track">
+          <div class="bar-home" style="width: ${leftPct}%;"></div>
+          <div class="bar-away" style="width: ${rightPct}%;"></div>
+        </div>
+      </div>`;
+    };
+
+    const rows: string[] = [
+      buildStatRow('POSSESSION', homePossession, awayPossession),
+      buildStatRow('TOTAL SHOTS', homeShots, awayShots),
+      buildStatRow('SHOTS ON TARGET', homeShotsOnTarget, awayShotsOnTarget),
+    ];
+
+    if (homePasses !== '' || awayPasses !== '') {
+      rows.push(buildStatRow('ACCURATE PASSES', homePasses || '0', awayPasses || '0'));
+    }
+    rows.push(buildStatRow('CORNERS', homeCorners, awayCorners));
+    rows.push(buildStatRow('FOULS', homeFouls, awayFouls));
+    if (homeSaves !== '' || awaySaves !== '') {
+      rows.push(buildStatRow('SAVES', homeSaves || '0', awaySaves || '0'));
+    }
+    rows.push(buildStatRow('YELLOW CARDS', homeYellowCards, awayYellowCards));
+    if ((parseInt(homeRedCards, 10) || 0) > 0 || (parseInt(awayRedCards, 10) || 0) > 0) {
+      rows.push(buildStatRow('RED CARDS', homeRedCards || '0', awayRedCards || '0'));
+    }
+
+    const statsHtml = `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>${home} ${homeScore}-${awayScore} ${away} - Full Time Stats</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    html, body {
+      width: 1024px;
+      height: 1024px;
+      overflow: hidden;
+      background-color: #06398A;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      color: #FFFFFF;
+      -webkit-font-smoothing: antialiased;
+    }
+    .canvas {
+      position: relative;
+      width: 1024px;
+      height: 1024px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 32px 50px 28px 50px;
+      background-color: #06398A;
+      overflow: hidden;
+    }
+    .bg-shapes {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+      pointer-events: none;
+    }
+    .top-header {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+    .top-xxxx svg {
+      height: 18px;
+      width: auto;
+      display: block;
+    }
+    .league-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      padding: 6px 20px;
+      background: rgba(4, 28, 72, 0.72);
+      border: 1.5px solid rgba(255, 255, 255, 0.22);
+      border-radius: 999px;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2);
+    }
+    .league-pill img {
+      height: 22px;
+      width: auto;
+      object-fit: contain;
+    }
+    .league-pill span {
+      font-size: 14px;
+      font-weight: 800;
+      letter-spacing: 1.4px;
+      color: #FFFFFF;
+      text-transform: uppercase;
+    }
+    .hero-bar {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      max-width: 880px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .stats-title {
+      font-family: 'Anton', Impact, "Arial Black", sans-serif;
+      font-size: 74px;
+      line-height: 0.92;
+      letter-spacing: 2.5px;
+      color: #FFFFFF;
+      text-transform: uppercase;
+    }
+    .mini-scoreboard {
+      display: inline-flex;
+      align-items: center;
+      gap: 18px;
+      padding: 10px 22px;
+      background: rgba(4, 28, 72, 0.72);
+      border: 1.5px solid rgba(255, 255, 255, 0.16);
+      border-radius: 20px;
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.22);
+    }
+    .mini-crest {
+      width: 60px;
+      height: 60px;
+      background: #FFFFFF;
+      border-radius: 15px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 7px;
+    }
+    .mini-crest img {
+      max-width: 44px;
+      max-height: 44px;
+      object-fit: contain;
+    }
+    .mini-score {
+      font-family: 'Anton', Impact, "Arial Black", sans-serif;
+      font-size: 54px;
+      line-height: 1;
+      letter-spacing: 2px;
+      color: #FFFFFF;
+    }
+    .stats-card {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      max-width: 880px;
+      background: rgba(4, 28, 72, 0.62);
+      border: 1.5px solid rgba(255, 255, 255, 0.14);
+      border-radius: 24px;
+      padding: 22px 36px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.26);
+      display: flex;
+      flex-direction: column;
+      gap: ${rows.length >= 9 ? '12px' : '16px'};
+    }
+    .team-legend {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 10px;
+      border-bottom: 1.5px solid rgba(255, 255, 255, 0.12);
+    }
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 15px;
+      font-weight: 900;
+      letter-spacing: 1.6px;
+      text-transform: uppercase;
+    }
+    .dot-home {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: #38BDF8;
+    }
+    .dot-away {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: #FBBF24;
+    }
+    .stat-row {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .stat-top {
+      display: grid;
+      grid-template-columns: 90px 1fr 90px;
+      align-items: center;
+    }
+    .stat-val {
+      font-size: 22px;
+      font-weight: 900;
+      color: #FFFFFF;
+      letter-spacing: 0.5px;
+    }
+    .stat-val.left {
+      text-align: left;
+    }
+    .stat-val.right {
+      text-align: right;
+    }
+    .stat-val.leader-home {
+      color: #7DD3FC;
+    }
+    .stat-val.leader-away {
+      color: #FCD34D;
+    }
+    .stat-label {
+      text-align: center;
+      font-size: 14px;
+      font-weight: 800;
+      letter-spacing: 1.8px;
+      text-transform: uppercase;
+      color: #CBD5E1;
+    }
+    .bar-track {
+      width: 100%;
+      height: 10px;
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 999px;
+      overflow: hidden;
+      display: flex;
+      gap: 3px;
+    }
+    .bar-home {
+      height: 100%;
+      background: linear-gradient(90deg, #0284C7, #38BDF8);
+      border-radius: 999px 0 0 999px;
+    }
+    .bar-away {
+      height: 100%;
+      background: linear-gradient(90deg, #F59E0B, #FBBF24);
+      border-radius: 0 999px 999px 0;
+    }
+    .footer-brand {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .footer-brand img {
+      height: 62px;
+      width: auto;
+      display: block;
+    }
+    ${waPillCss}
+  </style>
+</head>
+<body>
+  <div class="canvas">
+    <svg class="bg-shapes" viewBox="0 0 1024 1024" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <path d="M460 30 L1080 -70" stroke="#0C4DA8" stroke-width="145" stroke-linecap="round" />
+      <path d="M-20 315 L1080 140" stroke="#0C4DA8" stroke-width="145" stroke-linecap="round" />
+      <path d="M180 575 L1080 430" stroke="#0C4DA8" stroke-width="145" stroke-linecap="round" />
+      <path d="M-40 940 L1080 760" stroke="#0C4DA8" stroke-width="145" stroke-linecap="round" />
+      <path d="M120 1060 L920 620" stroke="#0C4DA8" stroke-width="115" stroke-linecap="round" />
+    </svg>
+
+    <div class="top-header">
+      <div class="top-xxxx">
+        <svg viewBox="0 0 130 28" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <g stroke="#FFFFFF" stroke-width="6.5" stroke-linecap="round">
+            <line x1="8" y1="6" x2="22" y2="20" /><line x1="22" y1="6" x2="8" y2="20" />
+            <line x1="38" y1="6" x2="52" y2="20" /><line x1="52" y1="6" x2="38" y2="20" />
+            <line x1="68" y1="6" x2="82" y2="20" /><line x1="82" y1="6" x2="68" y2="20" />
+            <line x1="98" y1="6" x2="112" y2="20" /><line x1="112" y1="6" x2="98" y2="20" />
+          </g>
+        </svg>
+      </div>
+
+      <div class="league-pill">
+        ${leagueLogoUrl ? `<img src="${leagueLogoUrl}" alt="${league}" />` : ''}
+        <span>${league}</span>
+      </div>
+    </div>
+
+    <div class="hero-bar">
+      <div class="stats-title">FULL TIME STATS</div>
+      <div class="mini-scoreboard">
+        <div class="mini-crest">
+          ${homeLogo ? `<img src="${homeLogo}" alt="${home}" />` : ''}
+        </div>
+        <div class="mini-score">${homeScore}-${awayScore}</div>
+        <div class="mini-crest">
+          ${awayLogo ? `<img src="${awayLogo}" alt="${away}" />` : ''}
+        </div>
+      </div>
+    </div>
+
+    <div class="stats-card">
+      <div class="team-legend">
+        <div class="legend-item"><span class="dot-home"></span><span>${home.toUpperCase()}</span></div>
+        <div class="legend-item"><span>${away.toUpperCase()}</span><span class="dot-away"></span></div>
+      </div>
+      ${rows.join('\n')}
+    </div>
+
+    <div class="footer-brand">
+      ${brandFooterHtml}
+    </div>
+  </div>
+</body>
+</html>`;
+
+    return new Response(statsHtml, {
       headers: {
         'Content-Type': 'text/html; charset=utf-8',
         'Cache-Control': 'public, max-age=3600',

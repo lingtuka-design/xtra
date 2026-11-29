@@ -228,8 +228,8 @@ export const espnService = {
       away: { team: string; formation?: string; starters: string[] };
     };
     stats?: {
-      home: { possession: string; shots: string; shotsOnTarget: string; corners: string; fouls: string; yellowCards?: string; redCards?: string };
-      away: { possession: string; shots: string; shotsOnTarget: string; corners: string; fouls: string; yellowCards?: string; redCards?: string };
+      home: { possession: string; shots: string; shotsOnTarget: string; passes?: string; corners: string; fouls: string; saves?: string; yellowCards?: string; redCards?: string };
+      away: { possession: string; shots: string; shotsOnTarget: string; passes?: string; corners: string; fouls: string; saves?: string; yellowCards?: string; redCards?: string };
     };
     matchImage?: string;
     matchImages?: string[];
@@ -345,8 +345,8 @@ export const espnService = {
 
     // Extract match statistics (Possession, Shots, Shots on target, Corners, Fouls)
     let stats: {
-      home: { possession: string; shots: string; shotsOnTarget: string; corners: string; fouls: string; yellowCards?: string; redCards?: string };
-      away: { possession: string; shots: string; shotsOnTarget: string; corners: string; fouls: string; yellowCards?: string; redCards?: string };
+      home: { possession: string; shots: string; shotsOnTarget: string; passes?: string; corners: string; fouls: string; saves?: string; yellowCards?: string; redCards?: string };
+      away: { possession: string; shots: string; shotsOnTarget: string; passes?: string; corners: string; fouls: string; saves?: string; yellowCards?: string; redCards?: string };
     } | undefined = undefined;
 
     const boxTeams = data.boxscore?.teams;
@@ -366,8 +366,10 @@ export const espnService = {
           possession: homePoss.includes('%') ? homePoss : `${Math.round(parseFloat(homePoss) || 50)}%`,
           shots: getStat(homeBox, 'totalShots'),
           shotsOnTarget: getStat(homeBox, 'shotsOnTarget'),
+          passes: getStat(homeBox, 'accuratePasses'),
           corners: getStat(homeBox, 'wonCorners'),
           fouls: getStat(homeBox, 'foulsCommitted'),
+          saves: getStat(homeBox, 'saves'),
           yellowCards: getStat(homeBox, 'yellowCards'),
           redCards: getStat(homeBox, 'redCards'),
         },
@@ -375,8 +377,10 @@ export const espnService = {
           possession: awayPoss.includes('%') ? awayPoss : `${Math.round(parseFloat(awayPoss) || 50)}%`,
           shots: getStat(awayBox, 'totalShots'),
           shotsOnTarget: getStat(awayBox, 'shotsOnTarget'),
+          passes: getStat(awayBox, 'accuratePasses'),
           corners: getStat(awayBox, 'wonCorners'),
           fouls: getStat(awayBox, 'foulsCommitted'),
+          saves: getStat(awayBox, 'saves'),
           yellowCards: getStat(awayBox, 'yellowCards'),
           redCards: getStat(awayBox, 'redCards'),
         },

@@ -342,17 +342,9 @@ function formatFullTimePost(
   const scorersSection = scorersText ? `⚽ ${scorersText}\n` : '';
   const redCardsSection = redCardsText ? `🟥 ${redCardsText}\n` : '';
   const eventsBlock = (scorersSection || redCardsSection) ? `\n${scorersSection}${redCardsSection}\n` : '\n';
-  const statsSection = hasMeaningfulStats(stats, leagueName)
-    ? `📊 Final Match Stats:
-Possession: ${stats.home.possession} - ${stats.away.possession}
-Shots: ${stats.home.shots} (Target: ${stats.home.shotsOnTarget}\u200B) - ${stats.away.shots} (Target: ${stats.away.shotsOnTarget}\u200B)
-Corners: ${stats.home.corners} - ${stats.away.corners}
-Fouls: ${stats.home.fouls} - ${stats.away.fouls}
-`
-    : '';
 
   return `${header}
-${eventsBlock}${statsSection}🏆 ${leagueName}
+${eventsBlock}🏆 ${leagueName}
 #InkhelxtraLive ${getLeagueHashtag(leagueName)} #FullTime`;
 }
 
@@ -385,17 +377,36 @@ function formatWhatsAppFullTime(
   const scorersSection = scorersText ? `⚽ ${scorersText}\n` : '';
   const redCardsSection = redCardsText ? `🟥 ${redCardsText}\n` : '';
   const eventsBlock = (scorersSection || redCardsSection) ? `\n${scorersSection}${redCardsSection}\n` : '\n';
-  const statsSection = hasMeaningfulStats(stats, leagueName)
-    ? `📊 *Final Match Stats:*
-Possession: ${stats.home.possession} - ${stats.away.possession}
-Shots: ${stats.home.shots} (Target: ${stats.home.shotsOnTarget}\u200B) - ${stats.away.shots} (Target: ${stats.away.shotsOnTarget}\u200B)
-Corners: ${stats.home.corners} - ${stats.away.corners}
-Fouls: ${stats.home.fouls} - ${stats.away.fouls}
-`
-    : '';
 
   return `${header}
-${eventsBlock}${statsSection}🏆 *${leagueName}*
+${eventsBlock}🏆 *${leagueName}*
+
+👉 _Inkhel WhatsApp Channel_`;
+}
+
+function formatStatsPost(
+  homeTeam: string,
+  awayTeam: string,
+  homeScore: string,
+  awayScore: string,
+  leagueName: string
+): string {
+  return `📊 Full Time Stats: ${homeTeam} ${homeScore} - ${awayScore} ${awayTeam}
+
+🏆 ${leagueName}
+#InkhelxtraLive ${getLeagueHashtag(leagueName)} #FullTimeStats`;
+}
+
+function formatWhatsAppStats(
+  homeTeam: string,
+  awayTeam: string,
+  homeScore: string,
+  awayScore: string,
+  leagueName: string
+): string {
+  return `📊 *Full Time Stats:* ${homeTeam} ${homeScore} - ${awayScore} ${awayTeam}
+
+🏆 *${leagueName}*
 
 👉 _Inkhel WhatsApp Channel_`;
 }
@@ -560,14 +571,14 @@ ${playerLine}🏆 *${leagueName}*
 
 // Helper to generate Square 1:1 Match Scorecard Graphic using user's custom design
 function buildCardImageUrl(options: {
-  type?: 'lineup' | 'score' | 'goal' | 'no_goal' | 'ratings';
+  type?: 'lineup' | 'score' | 'goal' | 'no_goal' | 'ratings' | 'stats';
   home: string;
   away: string;
   homeScore?: string;
   awayScore?: string;
   homeLogo?: string;
   awayLogo?: string;
-  status: 'HT' | 'FT' | 'LINEUP' | 'GOAL' | 'RATINGS' | string;
+  status: 'HT' | 'FT' | 'LINEUP' | 'GOAL' | 'RATINGS' | 'STATS' | string;
   scorer?: string;
   minute?: string;
   leagueName: string;
@@ -631,10 +642,14 @@ function buildCardImageUrl(options: {
     q.set('awayShots', options.stats.away.shots || '0');
     q.set('homeShotsOnTarget', options.stats.home.shotsOnTarget || '0');
     q.set('awayShotsOnTarget', options.stats.away.shotsOnTarget || '0');
+    if (options.stats.home.passes !== undefined && options.stats.home.passes !== '') q.set('homePasses', options.stats.home.passes);
+    if (options.stats.away.passes !== undefined && options.stats.away.passes !== '') q.set('awayPasses', options.stats.away.passes);
     q.set('homeCorners', options.stats.home.corners || '0');
     q.set('awayCorners', options.stats.away.corners || '0');
     q.set('homeFouls', options.stats.home.fouls || '0');
     q.set('awayFouls', options.stats.away.fouls || '0');
+    if (options.stats.home.saves !== undefined && options.stats.home.saves !== '') q.set('homeSaves', options.stats.home.saves);
+    if (options.stats.away.saves !== undefined && options.stats.away.saves !== '') q.set('awaySaves', options.stats.away.saves);
     if (options.stats.home.yellowCards) q.set('homeYellowCards', options.stats.home.yellowCards);
     if (options.stats.away.yellowCards) q.set('awayYellowCards', options.stats.away.yellowCards);
     if (options.stats.home.redCards && options.stats.home.redCards.trim() !== '0' && parseInt(options.stats.home.redCards, 10) > 0) {
@@ -1946,6 +1961,10 @@ async function handlePoll(context: EventContext<Env, any, any>) {
           await env.DB.prepare(
             'UPDATE live_tracked_matches SET status = "WAIT_SHOOTOUT", updated_at = CURRENT_TIMESTAMP WHERE event_id = ?'
           ).bind(match.event_id).run();
+        } else if (hasMeaningfulStats(summary.stats, match.league_name)) {
+          await env.DB.prepare(
+            'UPDATE live_tracked_matches SET status = "FT_WAIT_STATS", updated_at = CURRENT_TIMESTAMP WHERE event_id = ?'
+          ).bind(match.event_id).run();
         } else if (Number(match.track_ratings) === 1) {
           await env.DB.prepare(
             'UPDATE live_tracked_matches SET status = "FT_WAIT_RATINGS", updated_at = CURRENT_TIMESTAMP WHERE event_id = ?'
@@ -2071,8 +2090,12 @@ ${winnerTeam}-te chuan penalty shootout-ah ${winnerPens}-${loserPens} in hnehna 
           totalPosted++;
           logDetails.push(`Penalty Shootout result posted: ${match.home_team} vs ${match.away_team}`);
 
-          // Now deactivate or transition to FT_WAIT_RATINGS
-          if (Number(match.track_ratings) === 1) {
+          // Now deactivate or transition to FT_WAIT_STATS / FT_WAIT_RATINGS
+          if (hasMeaningfulStats(summary.stats, match.league_name)) {
+            await env.DB.prepare(
+              'UPDATE live_tracked_matches SET status = "FT_WAIT_STATS", updated_at = CURRENT_TIMESTAMP WHERE event_id = ?'
+            ).bind(match.event_id).run();
+          } else if (Number(match.track_ratings) === 1) {
             await env.DB.prepare(
               'UPDATE live_tracked_matches SET status = "FT_WAIT_RATINGS", updated_at = CURRENT_TIMESTAMP WHERE event_id = ?'
             ).bind(match.event_id).run();
@@ -2102,7 +2125,7 @@ ${winnerTeam}-te chuan penalty shootout-ah ${winnerPens}-${loserPens} in hnehna 
         } catch {}
       }
 
-      if (match.status === 'FT_WAIT_RATINGS') {
+      if (match.status === 'FT_WAIT_RATINGS' || match.status === 'FT_WAIT_STATS') {
         try {
           const ftRow = await env.DB.prepare(
             'SELECT created_at FROM posted_match_events WHERE event_id = ? AND match_event_id = ?'
@@ -2117,6 +2140,127 @@ ${winnerTeam}-te chuan penalty shootout-ah ${winnerPens}-${loserPens} in hnehna 
             }
           }
         } catch {}
+      }
+
+      // 4d. Check Full Time Stats Graphic (~15 seconds after Full Time post)
+      if (hasMeaningfulStats(summary.stats, match.league_name)) {
+        try {
+          const ftRecord = await env.DB.prepare(
+            'SELECT created_at FROM posted_match_events WHERE event_id = ? AND match_event_id = ?'
+          ).bind(match.event_id, `ft_${match.event_id}`).first<{ created_at: string }>();
+
+          if (ftRecord?.created_at) {
+            const ftTime = new Date(ftRecord.created_at).getTime();
+            const elapsedSec = (Date.now() - ftTime) / 1000;
+
+            if (elapsedSec >= 15) {
+              const statsEventId = `stats_${match.event_id}`;
+              const homeScore = summary.score.home;
+              const awayScore = summary.score.away;
+              let claimedStats = false;
+              try {
+                const insertLock = await env.DB.prepare(
+                  'INSERT INTO posted_match_events (event_id, match_event_id, event_type, minute, text) VALUES (?, ?, ?, ?, ?)'
+                ).bind(match.event_id, statsEventId, 'stats', 'FT+15s', `${match.home_team} ${homeScore}-${awayScore} ${match.away_team}`).run();
+                claimedStats = Boolean(insertLock.success);
+              } catch {
+                claimedStats = false;
+              }
+
+              if (claimedStats) {
+                const fbStats = formatStatsPost(
+                  match.home_team,
+                  match.away_team,
+                  homeScore,
+                  awayScore,
+                  leagueName
+                );
+                const waStats = formatWhatsAppStats(
+                  match.home_team,
+                  match.away_team,
+                  homeScore,
+                  awayScore,
+                  leagueName
+                );
+
+                const fbStatsPhoto = buildCardImageUrl({
+                  type: 'stats',
+                  home: match.home_team,
+                  away: match.away_team,
+                  homeScore,
+                  awayScore,
+                  homeLogo: match.home_logo,
+                  awayLogo: match.away_logo,
+                  status: 'STATS',
+                  leagueName,
+                  stats: summary.stats,
+                  channel: 'fb',
+                });
+                const waStatsPhoto = buildCardImageUrl({
+                  type: 'stats',
+                  home: match.home_team,
+                  away: match.away_team,
+                  homeScore,
+                  awayScore,
+                  homeLogo: match.home_logo,
+                  awayLogo: match.away_logo,
+                  status: 'STATS',
+                  leagueName,
+                  stats: summary.stats,
+                  channel: 'wa',
+                });
+
+                if (env.FB_PAGE_ID && env.FB_PAGE_ACCESS_TOKEN) {
+                  try {
+                    await facebookPoster.postNews(fbStats, fbStatsPhoto, env.FB_PAGE_ID, env.FB_PAGE_ACCESS_TOKEN);
+                  } catch (fbErr: any) {
+                    console.error('FB Stats error:', fbErr.message);
+                  }
+                }
+
+                try {
+                  await whatsappPoster.postNews(
+                    waStats,
+                    waStatsPhoto,
+                    env.WHATSAPP_API_TOKEN,
+                    env.WHATSAPP_CHANNEL_ID,
+                    env.WHATSAPP_API_URL
+                  );
+                } catch (waErr: any) {
+                  console.error('WA Stats error:', waErr.message);
+                }
+
+                try {
+                  await telegramPoster.postNews(
+                    toTelegramCaption(waStats),
+                    waStatsPhoto,
+                    env.TELEGRAM_BOT_TOKEN,
+                    env.TELEGRAM_CHANNEL_ID
+                  );
+                } catch (tgErr: any) {
+                  console.error('Telegram Stats error:', tgErr.message);
+                }
+
+                totalPosted++;
+                logDetails.push(`Full Time Stats posted: ${match.home_team} ${homeScore}-${awayScore} ${match.away_team}`);
+
+                if (match.status === 'FT_WAIT_STATS') {
+                  if (Number(match.track_ratings) === 1) {
+                    await env.DB.prepare(
+                      'UPDATE live_tracked_matches SET status = "FT_WAIT_RATINGS", updated_at = CURRENT_TIMESTAMP WHERE event_id = ?'
+                    ).bind(match.event_id).run();
+                  } else {
+                    await env.DB.prepare(
+                      'UPDATE live_tracked_matches SET is_active = 0, status = "FT", updated_at = CURRENT_TIMESTAMP WHERE event_id = ?'
+                    ).bind(match.event_id).run();
+                  }
+                }
+              }
+            }
+          }
+        } catch (statsErr: any) {
+          console.error('Stats posting error:', statsErr.message);
+        }
       }
 
       // 5. Check Player Ratings (if match.track_ratings === 1 and at least 1 minute has passed since Full Time)
