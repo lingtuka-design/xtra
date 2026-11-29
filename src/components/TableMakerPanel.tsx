@@ -687,8 +687,8 @@ export const TableMakerPanel: React.FC<TableMakerPanelProps> = ({ onSwitchMode }
                       : 'border-stone-200 hover:border-stone-300 text-stone-600'
                   }`}
                 >
-                  <div className="w-full h-5 rounded-md bg-[#5F779B] border border-stone-300 shadow-xs" />
-                  <span>Option 1 (Steel Blue)</span>
+                  <div className="w-full h-5 rounded-md bg-[#06398A] border border-blue-900 shadow-xs" />
+                  <span>Royal Blue</span>
                 </button>
 
                 <button
@@ -852,97 +852,135 @@ export const TableMakerPanel: React.FC<TableMakerPanelProps> = ({ onSwitchMode }
                   style={{
                     backgroundColor:
                       themeStyle === 'option1'
-                        ? '#5F779B'
+                        ? '#06398A'
                         : themeStyle === 'dark'
-                        ? '#141820'
+                        ? '#0F172A'
                         : currentLeague.accentColor,
                     backgroundImage:
                       themeStyle === 'option1'
-                        ? `radial-gradient(circle at 50% 30%, rgba(255, 255, 255, 0.08) 0%, rgba(0, 0, 0, 0.22) 100%), repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.035) 0px, rgba(255, 255, 255, 0.035) 1.5px, transparent 1.5px, transparent 28px)`
+                        ? 'none'
                         : themeStyle === 'dark'
-                        ? `radial-gradient(circle at 50% 30%, rgba(255, 255, 255, 0.04) 0%, rgba(0, 0, 0, 0.45) 100%)`
-                        : `radial-gradient(circle at 50% 30%, rgba(255, 255, 255, 0.07) 0%, rgba(0, 0, 0, 0.35) 100%), repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.025) 0px, rgba(255, 255, 255, 0.025) 1.5px, transparent 1.5px, transparent 28px)`,
+                        ? `radial-gradient(circle at 50% 25%, rgba(56, 189, 248, 0.08) 0%, rgba(0, 0, 0, 0.5) 100%)`
+                        : `radial-gradient(circle at 50% 30%, rgba(255, 255, 255, 0.08) 0%, rgba(0, 0, 0, 0.35) 100%)`,
                     fontFamily:
-                      '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif',
-                    padding: '36px 36px 42px 36px',
+                      "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
+                    padding: '28px 26px 28px 26px',
                   }}
                 >
-                  {/* Top League Official Silhouette / White Logo */}
-                  <div className="flex flex-col items-center justify-center text-center mb-5">
-                    <img
-                      src={currentLeague.logo}
-                      alt={currentLeague.name}
-                      className="h-20 object-contain drop-shadow-[0_4px_10px_rgba(0,0,0,0.3)] mb-2.5"
-                    />
+                  {/* Royal Blue Geometric Background Shapes (Option 1) */}
+                  {themeStyle === 'option1' && (
+                    <svg
+                      className="absolute inset-0 w-full h-full pointer-events-none z-0"
+                      viewBox="0 0 1024 1024"
+                      preserveAspectRatio="xMidYMid slice"
+                      fill="none"
+                      xmlns="http://www.w3.org/2000/svg"
+                    >
+                      <path d="M460 30 L1080 -70" stroke="#0C4DA8" strokeWidth="145" strokeLinecap="round" />
+                      <path d="M-20 315 L1080 140" stroke="#0C4DA8" strokeWidth="145" strokeLinecap="round" />
+                      <path d="M180 575 L1080 430" stroke="#0C4DA8" strokeWidth="145" strokeLinecap="round" />
+                      <path d="M-40 940 L1080 760" stroke="#0C4DA8" strokeWidth="145" strokeLinecap="round" />
+                      <path d="M120 1060 L920 620" stroke="#0C4DA8" strokeWidth="115" strokeLinecap="round" />
+                    </svg>
+                  )}
+
+                  {/* Top Header */}
+                  <div className="relative z-10 flex flex-col items-center justify-center text-center mb-5">
+                    <svg
+                      className="h-4 w-auto mb-2.5"
+                      viewBox="0 0 130 28"
+                      fill="none"
+                      xmlns="http://www.w3.org/2000/svg"
+                    >
+                      <g stroke="#FFFFFF" strokeWidth="6.5" strokeLinecap="round">
+                        <line x1="8" y1="6" x2="22" y2="20" /><line x1="22" y1="6" x2="8" y2="20" />
+                        <line x1="38" y1="6" x2="52" y2="20" /><line x1="52" y1="6" x2="38" y2="20" />
+                        <line x1="68" y1="6" x2="82" y2="20" /><line x1="82" y1="6" x2="68" y2="20" />
+                        <line x1="98" y1="6" x2="112" y2="20" /><line x1="112" y1="6" x2="98" y2="20" />
+                      </g>
+                    </svg>
+
+                    <div className="inline-flex items-center gap-2.5 px-5 py-1.5 rounded-full bg-[#041C48]/80 border border-white/20 shadow-md mb-3">
+                      <img
+                        src={currentLeague.logo}
+                        alt={currentLeague.name}
+                        className="h-6 w-auto object-contain"
+                      />
+                      <span className="text-[13px] font-black uppercase tracking-widest text-white">
+                        {currentLeague.name}
+                      </span>
+                    </div>
+
                     <h1
-                      className="text-[34px] font-black uppercase text-white tracking-wider leading-none"
+                      className="text-[44px] font-black uppercase text-white tracking-wider leading-none"
                       style={{
-                        letterSpacing: '1.5px',
-                        textShadow: '0 3px 10px rgba(0, 0, 0, 0.4)',
-                        fontFamily: "'Fredoka', 'Impact', sans-serif",
+                        letterSpacing: '2px',
+                        textShadow: '0 4px 14px rgba(0, 0, 0, 0.35)',
+                        fontFamily: "'Anton', 'Impact', 'Arial Black', sans-serif",
                       }}
                     >
                       {customTitle}
                     </h1>
                     <div
-                      className="text-[13px] font-extrabold uppercase text-white/80 tracking-widest mt-1.5"
-                      style={{ letterSpacing: '2px', textShadow: '0 2px 5px rgba(0,0,0,0.4)' }}
+                      className="text-[14px] font-extrabold uppercase text-sky-200 mt-1.5"
+                      style={{ letterSpacing: '2.5px' }}
                     >
                       {customSubtitle}
                     </div>
                   </div>
 
                   {/* STANDINGS TABLE CARD CONTAINER */}
-                  <div className="bg-black/25 backdrop-blur-md rounded-2xl border border-white/10 overflow-hidden shadow-xl">
-                    {/* Table Column Headers (P, W, D, L, PTS closely grouped on right with bold styling) */}
-                    <div className="flex items-center px-5 py-3 bg-black/40 border-b border-white/10 text-white/80 text-[13px] font-black uppercase tracking-wider">
-                      <div className="w-10 text-center">POS</div>
-                      <div className="flex-1 pl-4">CLUB</div>
-                      <div className="flex items-center gap-2 sm:gap-3 text-right pr-2">
+                  <div className="relative z-10 bg-[#041C48]/75 rounded-2xl border border-white/15 overflow-hidden shadow-2xl">
+                    {/* Table Column Headers */}
+                    <div className="flex items-center px-5 py-3.5 bg-[#021230]/85 border-b border-white/15 text-slate-200 text-[15px] font-black uppercase tracking-wider">
+                      <div className="w-12 text-center">POS</div>
+                      <div className="flex-1 pl-3.5">CLUB</div>
+                      <div className="flex items-center gap-1.5 text-right">
                         <div className="w-11 text-center font-black">P</div>
                         <div className="w-11 text-center font-black">W</div>
                         <div className="w-11 text-center font-black">D</div>
                         <div className="w-11 text-center font-black">L</div>
-                        <div className="w-16 text-center font-black text-amber-300">PTS</div>
+                        <div className="w-[74px] text-center font-black text-amber-300">PTS</div>
                       </div>
                     </div>
 
                     {/* Table Rows List */}
                     {displayedRows.length === 0 ? (
-                      <div className="py-16 text-center text-white/60 text-sm font-bold">
+                      <div className="py-16 text-center text-white/60 text-base font-bold">
                         {isLoading ? 'Table a in-load mek...' : 'Team thlan a awm lo.'}
                       </div>
                     ) : (
-                      <div className="divide-y divide-white/5">
+                      <div className="divide-y divide-white/10">
                         {displayedRows.map((row, idx) => {
                           const isEven = idx % 2 === 0;
+                          const rowPad = displayedRows.length <= 10 ? 'py-3' : 'py-2';
                           return (
                             <div
                               key={row.rank}
-                              className={`flex items-center px-5 py-3 relative transition-colors ${
+                              className={`flex items-center px-5 ${rowPad} relative transition-colors ${
                                 isEven ? 'bg-white/[0.04]' : 'bg-transparent'
                               }`}
                             >
                               {/* Left Zone Indicator Bar */}
                               {row.zoneColor && (
                                 <div
-                                  className="absolute left-0 top-0 bottom-0 w-[5px]"
+                                  className="absolute left-0 top-0 bottom-0 w-[6px]"
                                   style={{ backgroundColor: row.zoneColor }}
                                 />
                               )}
 
                               {/* Rank POS */}
-                              <div className="w-10 flex items-center justify-center">
+                              <div className="w-12 flex items-center justify-center">
                                 <span
-                                  className="w-8 h-8 flex items-center justify-center rounded-lg text-[15px] font-black"
+                                  className="w-9 h-9 flex items-center justify-center rounded-xl text-[18px] font-black"
                                   style={{
                                     backgroundColor: row.zoneColor
-                                      ? `${row.zoneColor}30`
-                                      : 'rgba(255,255,255,0.08)',
+                                      ? `${row.zoneColor}35`
+                                      : 'rgba(255,255,255,0.10)',
                                     color: row.zoneColor || '#FFFFFF',
                                     border: row.zoneColor
-                                      ? `1px solid ${row.zoneColor}60`
-                                      : '1px solid rgba(255,255,255,0.12)',
+                                      ? `1.5px solid ${row.zoneColor}80`
+                                      : '1.5px solid rgba(255,255,255,0.16)',
                                   }}
                                 >
                                   {row.rank}
@@ -950,46 +988,43 @@ export const TableMakerPanel: React.FC<TableMakerPanelProps> = ({ onSwitchMode }
                               </div>
 
                               {/* Club Crest & Name */}
-                              <div className="flex-1 flex items-center gap-3.5 pl-4 min-w-0 pr-2">
+                              <div className="flex-1 flex items-center gap-3.5 pl-3.5 min-w-0 pr-2">
                                 {row.team.logo ? (
-                                  <img
-                                    src={row.team.logo}
-                                    alt={row.team.displayName}
-                                    className="w-8 h-8 object-contain drop-shadow-[0_2px_4px_rgba(0,0,0,0.35)] flex-shrink-0"
-                                  />
+                                  <div className="w-10 h-10 rounded-xl bg-white p-1 flex items-center justify-center shadow-sm flex-shrink-0">
+                                    <img
+                                      src={row.team.logo}
+                                      alt={row.team.displayName}
+                                      className="w-8 h-8 object-contain"
+                                    />
+                                  </div>
                                 ) : (
-                                  <div className="w-8 h-8 rounded-full bg-white/20 flex items-center justify-center text-xs">
+                                  <div className="w-10 h-10 rounded-xl bg-white/20 flex items-center justify-center text-sm flex-shrink-0">
                                     ⚽
                                   </div>
                                 )}
-                                <span className="font-black text-[18px] sm:text-[19px] text-white truncate drop-shadow-sm tracking-tight">
+                                <span className="font-black text-[22px] text-white truncate tracking-tight">
                                   {row.team.displayName}
                                 </span>
                               </div>
 
-                              {/* Stats Columns: P, W, D, L, PTS (Large legible font, closely grouped) */}
-                              <div className="flex items-center gap-2 sm:gap-3 text-right pr-2">
-                                <div className="w-11 text-center font-bold text-[18px] text-white/95">
+                              {/* Stats Columns: P, W, D, L, PTS */}
+                              <div className="flex items-center gap-1.5 text-right">
+                                <div className="w-11 text-center font-extrabold text-[21px] text-white">
                                   {row.p}
                                 </div>
-                                <div className="w-11 text-center font-bold text-[18px] text-white/90">
+                                <div className="w-11 text-center font-extrabold text-[21px] text-slate-200">
                                   {row.w}
                                 </div>
-                                <div className="w-11 text-center font-bold text-[18px] text-white/90">
+                                <div className="w-11 text-center font-extrabold text-[21px] text-slate-200">
                                   {row.d}
                                 </div>
-                                <div className="w-11 text-center font-bold text-[18px] text-white/90">
+                                <div className="w-11 text-center font-extrabold text-[21px] text-slate-200">
                                   {row.l}
                                 </div>
 
                                 {/* Points Highlight */}
-                                <div className="w-16 flex items-center justify-center">
-                                  <span
-                                    className="inline-block px-3 py-1 rounded-lg font-black text-[18px] bg-white/20 text-white shadow-xs border border-white/25"
-                                    style={{
-                                      textShadow: '0 1px 3px rgba(0,0,0,0.5)',
-                                    }}
-                                  >
+                                <div className="w-[74px] flex items-center justify-center">
+                                  <span className="inline-flex items-center justify-center min-w-[54px] px-3 py-1 rounded-xl font-black text-[22px] bg-amber-400 text-slate-950 shadow-md">
                                     {row.pts}
                                   </span>
                                 </div>
@@ -1002,21 +1037,12 @@ export const TableMakerPanel: React.FC<TableMakerPanelProps> = ({ onSwitchMode }
                   </div>
 
                   {/* Footer Branding Logo */}
-                  <div className="relative z-10 flex flex-col items-center justify-center mt-7">
-                    <div className="flex items-center justify-center scale-95">
-                      <InkhelSvgLogo />
-                    </div>
-                    {brandLogo === 'fb' && (
-                      <div
-                        className="text-[16px] font-extrabold text-white -mt-1"
-                        style={{
-                          letterSpacing: '0.6px',
-                          textShadow: '0 2px 4px rgba(0, 0, 0, 0.8)',
-                        }}
-                      >
-                        Xtra
-                      </div>
-                    )}
+                  <div className="relative z-10 flex items-center justify-center mt-6">
+                    <img
+                      src={brandLogo === 'fb' ? '/logos/inkhel-xtra-goal.png' : '/logos/inkhel-wa-goal.png?v=3'}
+                      alt={brandLogo === 'fb' ? 'Inkhel Xtra' : 'Inkhel'}
+                      className="h-14 w-auto object-contain"
+                    />
                   </div>
                 </div>
               </div>
