@@ -472,7 +472,7 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
       flex-direction: column;
       align-items: center;
       justify-content: space-between;
-      padding: 28px 46px 24px 46px;
+      padding: 22px 32px 20px 32px;
       background-color: #06398A;
       overflow: hidden;
     }
@@ -488,64 +488,83 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
       position: relative;
       z-index: 2;
       width: 100%;
+      max-width: 960px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+    .top-xxxx svg { height: 14px; width: auto; display: block; }
+    .top-bar {
+      position: relative;
+      width: 100%;
       display: flex;
       align-items: center;
-      justify-content: space-between;
+      justify-content: center;
     }
     .league-pill {
+      position: absolute;
+      right: 0;
+      top: 50%;
+      transform: translateY(-50%);
       display: inline-flex;
       align-items: center;
-      gap: 9px;
-      padding: 6px 18px;
+      gap: 8px;
+      padding: 6px 16px;
       background: rgba(4, 28, 72, 0.72);
       border: 1.5px solid rgba(255, 255, 255, 0.22);
       border-radius: 999px;
       box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2);
+      max-width: 280px;
     }
-    .league-pill img { height: 22px; width: auto; object-fit: contain; }
+    .league-pill img { height: 20px; width: auto; object-fit: contain; flex-shrink: 0; }
     .league-pill span {
-      font-size: 14px;
+      font-size: 13px;
       font-weight: 800;
-      letter-spacing: 1.4px;
+      letter-spacing: 1.2px;
       color: #FFFFFF;
       text-transform: uppercase;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
-    .top-xxxx svg { height: 18px; width: auto; display: block; }
     .potm-pill {
+      position: absolute;
+      left: 0;
+      top: 50%;
+      transform: translateY(-50%);
       display: inline-flex;
       align-items: center;
-      gap: 8px;
-      padding: 6px 18px;
+      gap: 6px;
+      padding: 7px 16px;
       background: linear-gradient(135deg, #FBBF24 0%, #D97706 100%);
       border-radius: 999px;
       color: #090D16;
       font-size: 14px;
       font-weight: 900;
-      letter-spacing: 0.8px;
+      letter-spacing: 0.7px;
       text-transform: uppercase;
       box-shadow: 0 6px 18px rgba(245, 158, 11, 0.35);
-    }
-    .hero-bar {
-      position: relative;
-      z-index: 2;
-      width: 100%;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 0 6px;
+      max-width: 310px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
     .ratings-title {
+      position: relative;
+      z-index: 2;
       font-family: 'Anton', Impact, "Arial Black", sans-serif;
-      font-size: 74px;
-      line-height: 0.92;
+      font-size: 58px;
+      line-height: 0.94;
       letter-spacing: 2.5px;
       color: #FFFFFF;
       text-transform: uppercase;
+      text-align: center;
     }
     .mini-scoreboard {
       display: inline-flex;
       align-items: center;
-      gap: 16px;
+      gap: 14px;
       padding: 8px 20px;
       background: rgba(4, 28, 72, 0.72);
       border: 1.5px solid rgba(255, 255, 255, 0.16);
@@ -553,8 +572,8 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
       box-shadow: 0 8px 22px rgba(0, 0, 0, 0.22);
     }
     .mini-crest {
-      width: 54px;
-      height: 54px;
+      width: 56px;
+      height: 56px;
       background: #FFFFFF;
       border-radius: 14px;
       display: flex;
@@ -562,10 +581,10 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
       justify-content: center;
       padding: 6px;
     }
-    .mini-crest img { max-width: 40px; max-height: 40px; object-fit: contain; }
+    .mini-crest img { max-width: 42px; max-height: 42px; object-fit: contain; }
     .mini-score {
       font-family: 'Anton', Impact, "Arial Black", sans-serif;
-      font-size: 48px;
+      font-size: 50px;
       line-height: 1;
       letter-spacing: 2px;
       color: #FFFFFF;
@@ -574,59 +593,60 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
       position: relative;
       z-index: 2;
       width: 100%;
+      max-width: 960px;
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 20px;
+      gap: 16px;
     }
     .team-card {
       background: rgba(4, 28, 72, 0.62);
       border: 1.5px solid rgba(255, 255, 255, 0.14);
       border-radius: 22px;
-      padding: 16px 22px;
+      padding: 14px 20px;
       box-shadow: 0 10px 28px rgba(0, 0, 0, 0.24);
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 5px;
     }
     .team-card-header {
       display: flex;
       align-items: center;
       justify-content: space-between;
       padding-bottom: 8px;
-      margin-bottom: 4px;
-      border-bottom: 1.5px solid rgba(255, 255, 255, 0.12);
+      margin-bottom: 3px;
+      border-bottom: 1.5px solid rgba(255, 255, 255, 0.14);
     }
     .team-card-title {
-      font-size: 15px;
+      font-size: 18px;
       font-weight: 900;
-      letter-spacing: 1.8px;
+      letter-spacing: 1.6px;
       text-transform: uppercase;
       color: #FCD34D;
     }
     .team-card-tag {
-      font-size: 11px;
+      font-size: 12px;
       font-weight: 800;
       letter-spacing: 1.2px;
       text-transform: uppercase;
-      color: rgba(255, 255, 255, 0.55);
+      color: rgba(255, 255, 255, 0.65);
     }
     .player-row {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      height: 31px;
+      height: 34px;
       padding: 0 4px;
       border-radius: 8px;
     }
     .player-row.is-potm {
-      background: rgba(251, 191, 36, 0.14);
+      background: rgba(251, 191, 36, 0.16);
       padding: 0 8px;
       margin: 0 -4px;
     }
     .player-name {
-      font-size: 18px;
+      font-size: 21px;
       font-weight: 800;
-      letter-spacing: 0.7px;
+      letter-spacing: 0.6px;
       text-transform: uppercase;
       color: #FFFFFF;
       white-space: nowrap;
@@ -636,16 +656,16 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
       align-items: center;
       gap: 6px;
     }
-    .potm-star { color: #FBBF24; font-size: 15px; }
+    .potm-star { color: #FBBF24; font-size: 16px; }
     .rating-pill {
-      min-width: 48px;
-      height: 25px;
-      padding: 0 8px;
-      border-radius: 7px;
+      min-width: 56px;
+      height: 28px;
+      padding: 0 9px;
+      border-radius: 8px;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      font-size: 15px;
+      font-size: 17px;
       font-weight: 900;
       color: #FFFFFF;
       letter-spacing: 0.3px;
@@ -660,11 +680,11 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
       display: flex;
       align-items: center;
       gap: 10px;
-      margin-top: 6px;
+      margin-top: 5px;
       margin-bottom: 2px;
     }
     .subs-divider span {
-      font-size: 11px;
+      font-size: 13px;
       font-weight: 900;
       letter-spacing: 1.8px;
       text-transform: uppercase;
@@ -674,11 +694,11 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
       content: '';
       flex: 1;
       height: 1px;
-      background: rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.16);
     }
-    .player-row.sub-row { height: 28px; }
-    .player-row.sub-row .player-name { font-size: 16.5px; font-weight: 700; color: #E2E8F0; }
-    .player-row.sub-row .rating-pill { height: 22px; min-width: 44px; font-size: 14px; }
+    .player-row.sub-row { height: 31px; }
+    .player-row.sub-row .player-name { font-size: 19px; font-weight: 800; color: #E2E8F0; }
+    .player-row.sub-row .rating-pill { height: 26px; min-width: 52px; font-size: 16px; }
     .footer-brand {
       position: relative;
       z-index: 2;
@@ -686,7 +706,7 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
       align-items: center;
       justify-content: center;
     }
-    .footer-brand img { height: 58px; width: auto; display: block; }
+    .footer-brand img { height: 54px; width: auto; display: block; }
     ${waPillCss}
   </style>
 </head>
@@ -701,11 +721,6 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
     </svg>
 
     <div class="top-header">
-      <div class="league-pill">
-        ${leagueLogoUrl ? `<img src="${leagueLogoUrl}" alt="${league}" />` : ''}
-        <span>${league}</span>
-      </div>
-
       <div class="top-xxxx">
         <svg viewBox="0 0 130 28" fill="none" xmlns="http://www.w3.org/2000/svg">
           <g stroke="#FFFFFF" stroke-width="6.5" stroke-linecap="round">
@@ -717,21 +732,27 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
         </svg>
       </div>
 
-      ${potmName ? `<div class="potm-pill"><span>⭐ POTM: ${potmName}${potmRating ? ' ' + potmRating : ''}</span></div>` : '<div style="width: 140px;"></div>'}
-    </div>
+      <div class="top-bar">
+        ${potmName ? `<div class="potm-pill"><span>⭐ POTM: ${potmName}${potmRating ? ' ' + potmRating : ''}</span></div>` : ''}
 
-    <div class="hero-bar">
-      <div class="ratings-title">PLAYER RATINGS</div>
-      <div class="mini-scoreboard">
-        <div class="mini-crest">
-          ${homeLogo ? `<img src="${homeLogo}" alt="${home}" />` : '<span style="font-size:28px;">⚽</span>'}
+        <div class="mini-scoreboard">
+          <div class="mini-crest">
+            ${homeLogo ? `<img src="${homeLogo}" alt="${home}" />` : '<span style="font-size:28px;">⚽</span>'}
+          </div>
+          <div class="mini-score">${homeScore}-${awayScore}</div>
+          <div class="mini-crest">
+            ${awayLogo ? `<img src="${awayLogo}" alt="${away}" />` : '<span style="font-size:28px;">⚽</span>'}
+          </div>
         </div>
-        <div class="mini-score">${homeScore}-${awayScore}</div>
-        <div class="mini-crest">
-          ${awayLogo ? `<img src="${awayLogo}" alt="${away}" />` : '<span style="font-size:28px;">⚽</span>'}
+
+        <div class="league-pill">
+          ${leagueLogoUrl ? `<img src="${leagueLogoUrl}" alt="${league}" />` : ''}
+          <span>${league}</span>
         </div>
       </div>
     </div>
+
+    <div class="ratings-title">PLAYER RATINGS</div>
 
     <div class="ratings-grid">
       <div class="team-card">
