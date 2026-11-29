@@ -58,7 +58,7 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
 
   const brandFooterHtml = isFb
     ? `<div class="footer-brand"><img src="https://xtra-byd.pages.dev/logos/inkhel-xtra-goal.png" alt="Inkhel Xtra" /></div>`
-    : `<div class="footer-brand"><img src="https://xtra-byd.pages.dev/logos/inkhel-wa-goal.png?v=2" alt="Inkhel" /></div>`;
+    : `<div class="footer-brand"><img src="https://xtra-byd.pages.dev/logos/inkhel-wa-goal.png?v=3" alt="Inkhel" /></div>`;
 
   // EXACT MINIMAL NO GOAL CARD (VAR Disallowed - Red #A80A24)
   if (isNoGoal) {
