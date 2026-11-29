@@ -130,8 +130,14 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
     });
   }
 
-  // EXACT MINIMAL GOAL CARD (100% faithful to user's design)
+  // NEW GOAL CARD DESIGN (Royal Blue + Auto-Expanding Red Scorer Bar + Scoreboard + Inkhel Xtra)
   if (isGoal) {
+    const homeScore = url.searchParams.get('homeScore') || '0';
+    const awayScore = url.searchParams.get('awayScore') || '0';
+    const scorerText = (scorer || 'GOAL').toUpperCase();
+    const minuteText = minute ? (minute.includes("'") ? minute : `${minute}'`) : '';
+    const scorerFontSize = scorerText.length > 20 ? 44 : scorerText.length > 15 ? 52 : 62;
+
     const goalHtml = `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -139,157 +145,191 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
   <title>${home} vs ${away} - GOAL</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@900&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Anton&display=swap" rel="stylesheet">
   <style>
     * {
       box-sizing: border-box;
       margin: 0;
       padding: 0;
     }
-    body {
-      width: 1000px;
-      height: 1000px;
+    html, body {
+      width: 1024px;
+      height: 1024px;
       overflow: hidden;
-      background-color: #1481A4;
-      background-image:
-        radial-gradient(circle at 50% 36%, rgba(255, 255, 255, 0.12) 0%, rgba(0, 0, 0, 0.3) 100%),
-        repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.035) 0px, rgba(255, 255, 255, 0.035) 1.5px, transparent 1.5px, transparent 28px);
-      position: relative;
-      font-family: Impact, "Arial Black", -apple-system, sans-serif;
+      background-color: #06398A;
+      font-family: 'Anton', Impact, "Arial Black", sans-serif;
+      color: #FFFFFF;
       -webkit-font-smoothing: antialiased;
     }
-    .bg-ball-watermark {
-      position: absolute;
-      top: 50%;
-      left: 50%;
-      transform: translate(-50%, -50%) rotate(-12deg);
-      width: 780px;
-      height: 780px;
-      opacity: 0.12;
-      pointer-events: none;
-      z-index: 1;
+    .canvas {
+      position: relative;
+      width: 1024px;
+      height: 1024px;
       display: flex;
+      flex-direction: column;
       align-items: center;
-      justify-content: center;
+      justify-content: space-between;
+      padding: 58px 48px 44px 48px;
+      background-color: #06398A;
+      overflow: hidden;
     }
-    .bg-ball-watermark svg {
+    .bg-shapes {
+      position: absolute;
+      inset: 0;
       width: 100%;
       height: 100%;
+      z-index: 1;
+      pointer-events: none;
     }
-    .crests-top-right {
-      position: absolute;
-      top: 44px;
-      right: 88px;
-      display: flex;
-      align-items: center;
-      gap: 18px;
+    .top-xxxx {
+      position: relative;
       z-index: 2;
-    }
-    .crest-circle {
-      width: 112px;
-      height: 112px;
-      border-radius: 50%;
-      background-color: #FFFFFF;
       display: flex;
       align-items: center;
       justify-content: center;
-      overflow: hidden;
-      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.15);
     }
-    .crest-img {
-      max-width: 82px;
-      max-height: 82px;
-      object-fit: contain;
+    .top-xxxx svg {
+      height: 24px;
+      width: auto;
     }
-    .goal-center {
-      position: absolute;
-      top: 50%;
-      left: 50%;
-      transform: translate(-50%, -50%);
-      width: 100%;
+    .center-stack {
+      position: relative;
+      z-index: 2;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
+      width: 100%;
+      margin-top: -8px;
     }
-    .goal-text {
-      font-family: 'Montserrat', "Arial Black", Impact, sans-serif;
-      font-weight: 900;
-      font-size: 225px;
-      letter-spacing: 3px;
-      color: #FFFFFF;
-      -webkit-text-stroke: 8px #FFFFFF;
-      text-shadow: 0 8px 32px rgba(0, 0, 0, 0.35);
-      text-transform: uppercase;
-      line-height: 1;
-      text-align: center;
-    }
-    .goal-scorer-info {
-      margin-top: 24px;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-      font-size: 40px;
-      font-weight: 900;
-      color: #FFFFFF;
-      text-transform: uppercase;
+    .goal-word {
+      font-family: 'Anton', Impact, "Arial Black", sans-serif;
+      font-size: 300px;
+      line-height: 0.88;
       letter-spacing: 2px;
+      color: #FFFFFF;
+      text-transform: uppercase;
+      text-align: center;
+      margin-bottom: 34px;
+    }
+    .scorer-red-bar {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 16px;
-      padding: 12px 38px;
-      background: rgba(0, 0, 0, 0.32);
-      border-radius: 9999px;
-      border: 1.5px solid rgba(255, 255, 255, 0.25);
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
-      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.6);
+      width: fit-content;
+      min-width: 440px;
+      max-width: 928px;
+      background-color: #F32729;
+      padding: 12px 44px;
+      gap: 48px;
+      margin-bottom: 58px;
     }
-    .goal-scorer-minute {
-      color: #FCD34D;
-      font-weight: 900;
+    .scorer-name {
+      font-family: 'Anton', Impact, "Arial Black", sans-serif;
+      font-size: ${scorerFontSize}px;
+      line-height: 1.05;
+      letter-spacing: 1.5px;
+      color: #FFFFFF;
+      text-transform: uppercase;
+      white-space: nowrap;
     }
-    .goal-footer-logo {
-      position: absolute;
+    .scorer-minute {
+      font-family: 'Anton', Impact, "Arial Black", sans-serif;
+      font-size: ${scorerFontSize}px;
+      line-height: 1.05;
+      letter-spacing: 1.5px;
+      color: #FFFFFF;
+      white-space: nowrap;
+    }
+    .score-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 48px;
+    }
+    .crest-card {
+      width: 124px;
+      height: 124px;
+      background: #FFFFFF;
+      border-radius: 26px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+    }
+    .crest-card img {
+      max-width: 94px;
+      max-height: 94px;
+      object-fit: contain;
+    }
+    .score-text {
+      font-family: 'Anton', Impact, "Arial Black", sans-serif;
+      font-size: 102px;
+      line-height: 1;
+      letter-spacing: 4px;
+      color: #FFFFFF;
+      text-align: center;
+      min-width: 150px;
+    }
+    .footer-brand {
+      position: relative;
       z-index: 2;
-      bottom: 48px;
-      left: 50%;
-      transform: translateX(-50%);
       display: flex;
       align-items: center;
       justify-content: center;
     }
-    .goal-i-logo {
-      height: 68px;
+    .footer-brand img {
+      height: 82px;
       width: auto;
-      object-fit: contain;
-      filter: drop-shadow(0 4px 14px rgba(0, 0, 0, 0.45));
+      display: block;
     }
   </style>
 </head>
 <body>
-  <div class="bg-ball-watermark">
-    ${SOCCER_BALL_SVG}
-  </div>
+  <div class="canvas">
+    <svg class="bg-shapes" viewBox="0 0 1024 1024" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <path d="M460 30 L1080 -70" stroke="#0C4DA8" stroke-width="145" stroke-linecap="round" />
+      <path d="M-20 315 L1080 140" stroke="#0C4DA8" stroke-width="145" stroke-linecap="round" />
+      <path d="M180 575 L1080 430" stroke="#0C4DA8" stroke-width="145" stroke-linecap="round" />
+      <path d="M-40 940 L1080 760" stroke="#0C4DA8" stroke-width="145" stroke-linecap="round" />
+      <path d="M120 1060 L920 620" stroke="#0C4DA8" stroke-width="115" stroke-linecap="round" />
+    </svg>
 
-  <div class="crests-top-right">
-    <div class="crest-circle">
-      ${homeLogo ? `<img src="${homeLogo}" alt="${home}" class="crest-img" />` : '<span style="font-size:48px;">⚽</span>'}
+    <div class="top-xxxx">
+      <svg viewBox="0 0 130 28" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <g stroke="#FFFFFF" stroke-width="6.5" stroke-linecap="round">
+          <line x1="8" y1="6" x2="22" y2="20" /><line x1="22" y1="6" x2="8" y2="20" />
+          <line x1="38" y1="6" x2="52" y2="20" /><line x1="52" y1="6" x2="38" y2="20" />
+          <line x1="68" y1="6" x2="82" y2="20" /><line x1="82" y1="6" x2="68" y2="20" />
+          <line x1="98" y1="6" x2="112" y2="20" /><line x1="112" y1="6" x2="98" y2="20" />
+        </g>
+      </svg>
     </div>
-    <div class="crest-circle">
-      ${awayLogo ? `<img src="${awayLogo}" alt="${away}" class="crest-img" />` : '<span style="font-size:48px;">⚽</span>'}
+
+    <div class="center-stack">
+      <div class="goal-word">GOAL</div>
+
+      ${(scorer || minute) ? `
+      <div class="scorer-red-bar">
+        ${scorer ? `<span class="scorer-name">${scorerText}</span>` : ''}
+        ${minuteText ? `<span class="scorer-minute">${minuteText}</span>` : ''}
+      </div>` : ''}
+
+      <div class="score-row">
+        <div class="crest-card">
+          ${homeLogo ? `<img src="${homeLogo}" alt="${home}" />` : '<span style="font-size:48px;">⚽</span>'}
+        </div>
+        <div class="score-text">${homeScore}-${awayScore}</div>
+        <div class="crest-card">
+          ${awayLogo ? `<img src="${awayLogo}" alt="${away}" />` : '<span style="font-size:48px;">⚽</span>'}
+        </div>
+      </div>
     </div>
-  </div>
 
-  <div class="goal-center">
-    <div class="goal-text">GOAL</div>
-    ${(scorer || minute) ? `
-    <div class="goal-scorer-info">
-      <span>${scorer}</span>
-      ${minute ? `<span class="goal-scorer-minute">${minute.includes("'") ? minute : minute + "'"}</span>` : ''}
-    </div>` : ''}
-  </div>
-
-  <div class="goal-footer-logo">
-    <img src="${INKHEL_I_LOGO_B64}" alt="Inkhel" class="goal-i-logo" />
+    <div class="footer-brand">
+      <img src="https://xtra-byd.pages.dev/logos/inkhel-xtra-goal.png" alt="Inkhel Xtra" />
+    </div>
   </div>
 </body>
 </html>`;
