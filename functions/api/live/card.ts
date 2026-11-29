@@ -6,10 +6,33 @@ import { SOCCER_BALL_SVG } from './soccer-ball-svg';
 import { resolveTeamLogo } from '../../services/clubCrests';
 import { resolveLeagueLogo } from '../../services/leagueLogos';
 
+const SURNAME_PREFIXES = new Set([
+  'van', 'von', 'de', 'del', 'della', 'di', 'da', 'do', 'dos', 'das',
+  'den', 'der', 'ter', 'ten', 'mac', 'mc', 'el', 'al', 'ben', 'bin', 'st.', 'saint', 'le', 'la'
+]);
+
+function shortenPlayerName(fullName: string): string {
+  const cleaned = (fullName || '').replace(/\s*\([^)]*\)\s*/g, '').trim();
+  if (!cleaned) return '';
+  const parts = cleaned.split(/\s+/);
+  if (parts.length === 1) return parts[0].toUpperCase();
+  const last = parts[parts.length - 1];
+  // Handle double prefixes like "van den Berg" or "de la Cruz"
+  if (parts.length >= 3 && SURNAME_PREFIXES.has(parts[parts.length - 3].toLowerCase()) && SURNAME_PREFIXES.has(parts[parts.length - 2].toLowerCase())) {
+    return `${parts[parts.length - 3]} ${parts[parts.length - 2]} ${last}`.toUpperCase();
+  }
+  const prev = parts[parts.length - 2].toLowerCase();
+  if (parts.length >= 2 && SURNAME_PREFIXES.has(prev)) {
+    return `${parts[parts.length - 2]} ${last}`.toUpperCase();
+  }
+  return last.toUpperCase();
+}
+
 export const onRequestGet: PagesFunction<Env> = async (context) => {
   const url = new URL(context.request.url);
   const type = (url.searchParams.get('type') || '').toLowerCase();
   const rawStatus = (url.searchParams.get('status') || 'FT').toUpperCase();
+  const isRatings = type === 'ratings' || rawStatus === 'RATINGS' || rawStatus.includes('RATING');
   const isLineup = type === 'lineup' || rawStatus === 'LINEUP' || rawStatus === 'XI' || rawStatus.includes('STARTING');
   const isGoal = type === 'goal' || rawStatus === 'GOAL';
   const isNoGoal = type === 'no_goal' || rawStatus === 'NO_GOAL' || rawStatus === 'NO GOAL' || type === 'disallowed';
@@ -349,6 +372,394 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
     return lines.map((s) => s.trim()).filter(Boolean);
   };
 
+  if (isRatings) {
+    const homeScore = url.searchParams.get('homeScore') || '0';
+    const awayScore = url.searchParams.get('awayScore') || '0';
+    const potmRaw = (url.searchParams.get('potm') || '').trim();
+    const leagueLogoUrl = resolveLeagueLogo(league);
+
+    const parseRatingItems = (raw: string): { name: string; rating: string }[] => {
+      if (!raw || !raw.trim()) return [];
+      return raw
+        .split(';')
+        .map((item) => item.trim())
+        .filter(Boolean)
+        .map((item) => {
+          const idx = item.lastIndexOf(':');
+          if (idx === -1) return { name: shortenPlayerName(item), rating: '-' };
+          return {
+            name: shortenPlayerName(item.slice(0, idx)),
+            rating: item.slice(idx + 1).trim() || '-',
+          };
+        });
+    };
+
+    const homeStarters = parseRatingItems(url.searchParams.get('homeRatings') || '');
+    const homeSubs = parseRatingItems(url.searchParams.get('homeSubsRatings') || '');
+    const awayStarters = parseRatingItems(url.searchParams.get('awayRatings') || '');
+    const awaySubs = parseRatingItems(url.searchParams.get('awaySubsRatings') || '');
+
+    // Determine highest rating / POTM
+    let potmName = '';
+    let potmRating = '';
+    if (potmRaw) {
+      const m = potmRaw.match(/^(.*?)\s+(\d+(?:\.\d+)?)$/);
+      if (m) {
+        potmName = shortenPlayerName(m[1]);
+        potmRating = m[2];
+      } else {
+        potmName = potmRaw.toUpperCase();
+      }
+    } else {
+      let bestVal = -1;
+      for (const p of [...homeStarters, ...homeSubs, ...awayStarters, ...awaySubs]) {
+        const v = parseFloat(p.rating);
+        if (!isNaN(v) && v > bestVal) {
+          bestVal = v;
+          potmName = p.name;
+          potmRating = p.rating;
+        }
+      }
+    }
+
+    const getRatingClass = (ratingStr: string, name: string): string => {
+      if (potmName && name === potmName && (!potmRating || ratingStr === potmRating)) return 'r-potm';
+      const val = parseFloat(ratingStr);
+      if (isNaN(val)) return 'r-ok';
+      if (val >= 8.0) return 'r-elite';
+      if (val >= 7.0) return 'r-great';
+      if (val >= 6.0) return 'r-ok';
+      return 'r-poor';
+    };
+
+    const renderPlayerRow = (p: { name: string; rating: string }, isSub = false) => {
+      const rClass = getRatingClass(p.rating, p.name);
+      const isPotm = rClass === 'r-potm';
+      return `<div class="player-row${isSub ? ' sub-row' : ''}${isPotm ? ' is-potm' : ''}"><span class="player-name">${isPotm ? '<span class="potm-star">★</span> ' : ''}${p.name}</span><span class="rating-pill ${rClass}">${p.rating}</span></div>`;
+    };
+
+    const ratingsHtml = `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>${home} vs ${away} - Player Ratings</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 1024px;
+      height: 1024px;
+      overflow: hidden;
+      background-color: #06398A;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      color: #FFFFFF;
+      -webkit-font-smoothing: antialiased;
+    }
+    .canvas {
+      position: relative;
+      width: 1024px;
+      height: 1024px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 28px 46px 24px 46px;
+      background-color: #06398A;
+      overflow: hidden;
+    }
+    .bg-shapes {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+      pointer-events: none;
+    }
+    .top-header {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .league-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      padding: 6px 18px;
+      background: rgba(4, 28, 72, 0.72);
+      border: 1.5px solid rgba(255, 255, 255, 0.22);
+      border-radius: 999px;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2);
+    }
+    .league-pill img { height: 22px; width: auto; object-fit: contain; }
+    .league-pill span {
+      font-size: 14px;
+      font-weight: 800;
+      letter-spacing: 1.4px;
+      color: #FFFFFF;
+      text-transform: uppercase;
+    }
+    .top-xxxx svg { height: 18px; width: auto; display: block; }
+    .potm-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 18px;
+      background: linear-gradient(135deg, #FBBF24 0%, #D97706 100%);
+      border-radius: 999px;
+      color: #090D16;
+      font-size: 14px;
+      font-weight: 900;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+      box-shadow: 0 6px 18px rgba(245, 158, 11, 0.35);
+    }
+    .hero-bar {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 6px;
+    }
+    .ratings-title {
+      font-family: 'Anton', Impact, "Arial Black", sans-serif;
+      font-size: 74px;
+      line-height: 0.92;
+      letter-spacing: 2.5px;
+      color: #FFFFFF;
+      text-transform: uppercase;
+    }
+    .mini-scoreboard {
+      display: inline-flex;
+      align-items: center;
+      gap: 16px;
+      padding: 8px 20px;
+      background: rgba(4, 28, 72, 0.72);
+      border: 1.5px solid rgba(255, 255, 255, 0.16);
+      border-radius: 18px;
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.22);
+    }
+    .mini-crest {
+      width: 54px;
+      height: 54px;
+      background: #FFFFFF;
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 6px;
+    }
+    .mini-crest img { max-width: 40px; max-height: 40px; object-fit: contain; }
+    .mini-score {
+      font-family: 'Anton', Impact, "Arial Black", sans-serif;
+      font-size: 48px;
+      line-height: 1;
+      letter-spacing: 2px;
+      color: #FFFFFF;
+    }
+    .ratings-grid {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+    }
+    .team-card {
+      background: rgba(4, 28, 72, 0.62);
+      border: 1.5px solid rgba(255, 255, 255, 0.14);
+      border-radius: 22px;
+      padding: 16px 22px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.24);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .team-card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 8px;
+      margin-bottom: 4px;
+      border-bottom: 1.5px solid rgba(255, 255, 255, 0.12);
+    }
+    .team-card-title {
+      font-size: 15px;
+      font-weight: 900;
+      letter-spacing: 1.8px;
+      text-transform: uppercase;
+      color: #FCD34D;
+    }
+    .team-card-tag {
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 1.2px;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, 0.55);
+    }
+    .player-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 31px;
+      padding: 0 4px;
+      border-radius: 8px;
+    }
+    .player-row.is-potm {
+      background: rgba(251, 191, 36, 0.14);
+      padding: 0 8px;
+      margin: 0 -4px;
+    }
+    .player-name {
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: 0.7px;
+      text-transform: uppercase;
+      color: #FFFFFF;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .potm-star { color: #FBBF24; font-size: 15px; }
+    .rating-pill {
+      min-width: 48px;
+      height: 25px;
+      padding: 0 8px;
+      border-radius: 7px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 15px;
+      font-weight: 900;
+      color: #FFFFFF;
+      letter-spacing: 0.3px;
+      flex-shrink: 0;
+    }
+    .r-potm { background: linear-gradient(135deg, #FBBF24 0%, #D97706 100%); color: #090D16; }
+    .r-elite { background-color: #0EA5E9; }
+    .r-great { background-color: #16A34A; }
+    .r-ok { background-color: #D97706; }
+    .r-poor { background-color: #DC2626; }
+    .subs-divider {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 6px;
+      margin-bottom: 2px;
+    }
+    .subs-divider span {
+      font-size: 11px;
+      font-weight: 900;
+      letter-spacing: 1.8px;
+      text-transform: uppercase;
+      color: #93C5FD;
+    }
+    .subs-divider::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: rgba(255, 255, 255, 0.14);
+    }
+    .player-row.sub-row { height: 28px; }
+    .player-row.sub-row .player-name { font-size: 16.5px; font-weight: 700; color: #E2E8F0; }
+    .player-row.sub-row .rating-pill { height: 22px; min-width: 44px; font-size: 14px; }
+    .footer-brand {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .footer-brand img { height: 58px; width: auto; display: block; }
+  </style>
+</head>
+<body>
+  <div class="canvas">
+    <svg class="bg-shapes" viewBox="0 0 1024 1024" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <path d="M460 30 L1080 -70" stroke="#0C4DA8" stroke-width="145" stroke-linecap="round" />
+      <path d="M-20 315 L1080 140" stroke="#0C4DA8" stroke-width="145" stroke-linecap="round" />
+      <path d="M180 575 L1080 430" stroke="#0C4DA8" stroke-width="145" stroke-linecap="round" />
+      <path d="M-40 940 L1080 760" stroke="#0C4DA8" stroke-width="145" stroke-linecap="round" />
+      <path d="M120 1060 L920 620" stroke="#0C4DA8" stroke-width="115" stroke-linecap="round" />
+    </svg>
+
+    <div class="top-header">
+      <div class="league-pill">
+        ${leagueLogoUrl ? `<img src="${leagueLogoUrl}" alt="${league}" />` : ''}
+        <span>${league}</span>
+      </div>
+
+      <div class="top-xxxx">
+        <svg viewBox="0 0 130 28" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <g stroke="#FFFFFF" stroke-width="6.5" stroke-linecap="round">
+            <line x1="8" y1="6" x2="22" y2="20" /><line x1="22" y1="6" x2="8" y2="20" />
+            <line x1="38" y1="6" x2="52" y2="20" /><line x1="52" y1="6" x2="38" y2="20" />
+            <line x1="68" y1="6" x2="82" y2="20" /><line x1="82" y1="6" x2="68" y2="20" />
+            <line x1="98" y1="6" x2="112" y2="20" /><line x1="112" y1="6" x2="98" y2="20" />
+          </g>
+        </svg>
+      </div>
+
+      ${potmName ? `<div class="potm-pill"><span>⭐ POTM: ${potmName}${potmRating ? ' ' + potmRating : ''}</span></div>` : '<div style="width: 140px;"></div>'}
+    </div>
+
+    <div class="hero-bar">
+      <div class="ratings-title">PLAYER RATINGS</div>
+      <div class="mini-scoreboard">
+        <div class="mini-crest">
+          ${homeLogo ? `<img src="${homeLogo}" alt="${home}" />` : '<span style="font-size:28px;">⚽</span>'}
+        </div>
+        <div class="mini-score">${homeScore}-${awayScore}</div>
+        <div class="mini-crest">
+          ${awayLogo ? `<img src="${awayLogo}" alt="${away}" />` : '<span style="font-size:28px;">⚽</span>'}
+        </div>
+      </div>
+    </div>
+
+    <div class="ratings-grid">
+      <div class="team-card">
+        <div class="team-card-header">
+          <span class="team-card-title">${home}</span>
+          <span class="team-card-tag">STARTING XI</span>
+        </div>
+        ${homeStarters.map((p) => renderPlayerRow(p, false)).join('')}
+        ${homeSubs.length > 0 ? `<div class="subs-divider"><span>SUBSTITUTES</span></div>${homeSubs.map((p) => renderPlayerRow(p, true)).join('')}` : ''}
+      </div>
+
+      <div class="team-card">
+        <div class="team-card-header">
+          <span class="team-card-title">${away}</span>
+          <span class="team-card-tag">STARTING XI</span>
+        </div>
+        ${awayStarters.map((p) => renderPlayerRow(p, false)).join('')}
+        ${awaySubs.length > 0 ? `<div class="subs-divider"><span>SUBSTITUTES</span></div>${awaySubs.map((p) => renderPlayerRow(p, true)).join('')}` : ''}
+      </div>
+    </div>
+
+    <div class="footer-brand">
+      <img src="https://xtra-byd.pages.dev/logos/inkhel-xtra-goal.png" alt="Inkhel Xtra" />
+    </div>
+  </div>
+</body>
+</html>`;
+
+    return new Response(ratingsHtml, {
+      headers: {
+        'Content-Type': 'text/html; charset=utf-8',
+        'Cache-Control': 'public, max-age=3600',
+      },
+    });
+  }
+
   if (isLineup) {
     // NEW ROYAL BLUE STARTING XI DESIGN (Unified with Goal & HT/FT Theme)
     const rawHomeXI = parseList(url.searchParams.get('homeXI') || url.searchParams.get('homeStarters') || '');
@@ -357,24 +768,6 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
     matchTime = matchTime.replace(/\s*IST\s*/gi, '').trim();
     const venue = (url.searchParams.get('venue') || url.searchParams.get('stadium') || '').trim();
     const leagueLogoUrl = resolveLeagueLogo(league);
-
-    const SURNAME_PREFIXES = new Set([
-      'van', 'von', 'de', 'del', 'della', 'di', 'da', 'do', 'dos', 'das',
-      'mac', 'mc', 'el', 'al', 'ben', 'bin', 'st.', 'saint', 'le', 'la'
-    ]);
-
-    const shortenPlayerName = (fullName: string): string => {
-      const cleaned = (fullName || '').replace(/\s*\([^)]*\)\s*/g, '').trim();
-      if (!cleaned) return '';
-      const parts = cleaned.split(/\s+/);
-      if (parts.length === 1) return parts[0].toUpperCase();
-      const last = parts[parts.length - 1];
-      const prev = parts[parts.length - 2].toLowerCase();
-      if (parts.length >= 2 && SURNAME_PREFIXES.has(prev)) {
-        return `${parts[parts.length - 2]} ${last}`.toUpperCase();
-      }
-      return last.toUpperCase();
-    };
 
     const homeXI = rawHomeXI.map(shortenPlayerName);
     const awayXI = rawAwayXI.map(shortenPlayerName);

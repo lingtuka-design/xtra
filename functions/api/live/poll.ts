@@ -560,14 +560,14 @@ ${playerLine}🏆 *${leagueName}*
 
 // Helper to generate Square 1:1 Match Scorecard Graphic using user's custom design
 function buildCardImageUrl(options: {
-  type?: 'lineup' | 'score' | 'goal' | 'no_goal';
+  type?: 'lineup' | 'score' | 'goal' | 'no_goal' | 'ratings';
   home: string;
   away: string;
   homeScore?: string;
   awayScore?: string;
   homeLogo?: string;
   awayLogo?: string;
-  status: 'HT' | 'FT' | 'LINEUP' | 'GOAL' | string;
+  status: 'HT' | 'FT' | 'LINEUP' | 'GOAL' | 'RATINGS' | string;
   scorer?: string;
   minute?: string;
   leagueName: string;
@@ -577,6 +577,11 @@ function buildCardImageUrl(options: {
   awayRedCards?: string;
   homeXI?: string[];
   awayXI?: string[];
+  homeRatings?: string;
+  homeSubsRatings?: string;
+  awayRatings?: string;
+  awaySubsRatings?: string;
+  potm?: string;
   matchTime?: string;
   venue?: string;
   stats?: any;
@@ -609,6 +614,11 @@ function buildCardImageUrl(options: {
   if (options.awayRedCards && options.awayRedCards.trim() !== '0') q.set('awayRedCardScorers', options.awayRedCards);
   if (options.homeXI && options.homeXI.length > 0) q.set('homeXI', options.homeXI.join(';'));
   if (options.awayXI && options.awayXI.length > 0) q.set('awayXI', options.awayXI.join(';'));
+  if (options.homeRatings) q.set('homeRatings', options.homeRatings);
+  if (options.homeSubsRatings) q.set('homeSubsRatings', options.homeSubsRatings);
+  if (options.awayRatings) q.set('awayRatings', options.awayRatings);
+  if (options.awaySubsRatings) q.set('awaySubsRatings', options.awaySubsRatings);
+  if (options.potm) q.set('potm', options.potm);
   if (options.matchTime) q.set('matchTime', options.matchTime);
   if (options.venue) q.set('venue', options.venue);
   q.set('channel', options.channel);
@@ -2162,36 +2172,40 @@ ${winnerTeam}-te chuan penalty shootout-ah ${winnerPens}-${loserPens} in hnehna 
                     leagueName
                   );
 
-                  // Pick a fresh photo strictly different from the Full Time photo
-                  let ratingsPhoto = '';
-                  if (ratingsRes.bestPhoto && ratingsRes.bestPhoto !== ftPhoto) {
-                    ratingsPhoto = ratingsRes.bestPhoto;
-                  } else if (ratingsRes.allPhotos && ratingsRes.allPhotos.length > 0) {
-                    const runnerUp = ratingsRes.allPhotos.find((u: string) => u !== ftPhoto);
-                    if (runnerUp) ratingsPhoto = runnerUp;
-                  }
+                  const formatRatingsParam = (list: { name: string; rating?: string }[]) =>
+                    list.map((p) => `${p.name}:${p.rating || '-'}`).join(';');
 
-                  const ratingsCardImage =
-                    ratingsPhoto ||
-                    buildCardImageUrl({
-                      home: match.home_team,
-                      away: match.away_team,
-                      homeScore: summary.score?.home || '0',
-                      awayScore: summary.score?.away || '0',
-                      homeLogo: match.home_logo,
-                      awayLogo: match.away_logo,
-                      status: 'FT',
-                      leagueName,
-                      homeScorers: '',
-                      awayScorers: '',
-                      channel: 'fb',
-                    });
+                  const potmStr = ratingsRes.potm?.name
+                    ? `${ratingsRes.potm.name}${ratingsRes.potm.rating ? ` ${ratingsRes.potm.rating}` : ''}`
+                    : undefined;
+
+                  const ratingsCardImage = buildCardImageUrl({
+                    type: 'ratings',
+                    home: match.home_team,
+                    away: match.away_team,
+                    homeScore: summary.score?.home || '0',
+                    awayScore: summary.score?.away || '0',
+                    homeLogo: match.home_logo,
+                    awayLogo: match.away_logo,
+                    status: 'RATINGS',
+                    leagueName,
+                    homeRatings: formatRatingsParam(ratingsRes.homeStarters),
+                    homeSubsRatings: formatRatingsParam(ratingsRes.homeSubs),
+                    awayRatings: formatRatingsParam(ratingsRes.awayStarters),
+                    awaySubsRatings: formatRatingsParam(ratingsRes.awaySubs),
+                    potm: potmStr,
+                    channel: 'fb',
+                  });
+
+                  try {
+                    await fetch(ratingsCardImage).then((r) => r.blob()).catch(() => {});
+                  } catch {}
 
                   if (env.FB_PAGE_ID && env.FB_PAGE_ACCESS_TOKEN) {
                     try {
                       await facebookPoster.postNews(
                         fbRatings,
-                        ratingsPhoto || ratingsCardImage,
+                        ratingsCardImage,
                         env.FB_PAGE_ID,
                         env.FB_PAGE_ACCESS_TOKEN
                       );
@@ -2203,7 +2217,7 @@ ${winnerTeam}-te chuan penalty shootout-ah ${winnerPens}-${loserPens} in hnehna 
                   try {
                     await whatsappPoster.postNews(
                       waRatings,
-                      ratingsPhoto || ratingsCardImage,
+                      ratingsCardImage,
                       env.WHATSAPP_API_TOKEN,
                       env.WHATSAPP_CHANNEL_ID,
                       env.WHATSAPP_API_URL
@@ -2215,7 +2229,7 @@ ${winnerTeam}-te chuan penalty shootout-ah ${winnerPens}-${loserPens} in hnehna 
                   try {
                     await telegramPoster.postNews(
                       toTelegramCaption(waRatings),
-                      ratingsPhoto || ratingsCardImage,
+                      ratingsCardImage,
                       env.TELEGRAM_BOT_TOKEN,
                       env.TELEGRAM_CHANNEL_ID
                     );
