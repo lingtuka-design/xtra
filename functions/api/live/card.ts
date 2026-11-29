@@ -804,14 +804,14 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
 
       return `
       <div class="stat-row">
-        <div class="stat-top">
+        <div class="stat-label">${label}</div>
+        <div class="stat-bar-row">
           <span class="stat-val left${leftClass}">${leftDisplay}</span>
-          <span class="stat-label">${label}</span>
+          <div class="bar-track">
+            <div class="bar-home" style="width: ${leftPct}%;"></div>
+            <div class="bar-away" style="width: ${rightPct}%;"></div>
+          </div>
           <span class="stat-val right${rightClass}">${rightDisplay}</span>
-        </div>
-        <div class="bar-track">
-          <div class="bar-home" style="width: ${leftPct}%;"></div>
-          <div class="bar-away" style="width: ${rightPct}%;"></div>
         </div>
       </div>`;
     };
@@ -866,7 +866,7 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
       flex-direction: column;
       align-items: center;
       justify-content: space-between;
-      padding: 32px 50px 28px 50px;
+      padding: 26px 46px 24px 46px;
       background-color: #06398A;
       overflow: hidden;
     }
@@ -882,60 +882,71 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
       position: relative;
       z-index: 2;
       width: 100%;
+      max-width: 924px;
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 10px;
+      gap: 8px;
     }
     .top-xxxx svg {
-      height: 18px;
+      height: 15px;
       width: auto;
       display: block;
     }
+    .top-bar {
+      position: relative;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
     .league-pill {
+      position: absolute;
+      right: 0;
+      top: 50%;
+      transform: translateY(-50%);
       display: inline-flex;
       align-items: center;
-      gap: 9px;
-      padding: 6px 20px;
+      gap: 8px;
+      padding: 6px 16px;
       background: rgba(4, 28, 72, 0.72);
       border: 1.5px solid rgba(255, 255, 255, 0.22);
       border-radius: 999px;
       box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2);
+      max-width: 280px;
     }
     .league-pill img {
-      height: 22px;
+      height: 20px;
       width: auto;
       object-fit: contain;
+      flex-shrink: 0;
     }
     .league-pill span {
-      font-size: 14px;
+      font-size: 13px;
       font-weight: 800;
-      letter-spacing: 1.4px;
+      letter-spacing: 1.2px;
       color: #FFFFFF;
       text-transform: uppercase;
-    }
-    .hero-bar {
-      position: relative;
-      z-index: 2;
-      width: 100%;
-      max-width: 880px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
     .stats-title {
+      position: relative;
+      z-index: 2;
       font-family: 'Anton', Impact, "Arial Black", sans-serif;
-      font-size: 74px;
-      line-height: 0.92;
+      font-size: 62px;
+      line-height: 0.95;
       letter-spacing: 2.5px;
       color: #FFFFFF;
       text-transform: uppercase;
+      text-align: center;
     }
     .mini-scoreboard {
       display: inline-flex;
       align-items: center;
-      gap: 18px;
-      padding: 10px 22px;
+      gap: 16px;
+      padding: 9px 22px;
       background: rgba(4, 28, 72, 0.72);
       border: 1.5px solid rgba(255, 255, 255, 0.16);
       border-radius: 20px;
@@ -967,65 +978,76 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
       position: relative;
       z-index: 2;
       width: 100%;
-      max-width: 880px;
+      max-width: 900px;
       background: rgba(4, 28, 72, 0.62);
       border: 1.5px solid rgba(255, 255, 255, 0.14);
       border-radius: 24px;
-      padding: 22px 36px;
+      padding: ${rows.length >= 9 ? '18px 34px' : '20px 34px'};
       box-shadow: 0 12px 32px rgba(0, 0, 0, 0.26);
       display: flex;
       flex-direction: column;
-      gap: ${rows.length >= 9 ? '12px' : '16px'};
+      gap: ${rows.length >= 9 ? '10px' : '13px'};
     }
     .team-legend {
       display: flex;
       align-items: center;
       justify-content: space-between;
       padding-bottom: 10px;
-      border-bottom: 1.5px solid rgba(255, 255, 255, 0.12);
+      border-bottom: 1.5px solid rgba(255, 255, 255, 0.14);
     }
     .legend-item {
       display: inline-flex;
       align-items: center;
       gap: 10px;
-      font-size: 15px;
+      font-size: 17px;
       font-weight: 900;
       letter-spacing: 1.6px;
       text-transform: uppercase;
     }
     .dot-home {
-      width: 12px;
-      height: 12px;
+      width: 13px;
+      height: 13px;
       border-radius: 50%;
       background: #38BDF8;
     }
     .dot-away {
-      width: 12px;
-      height: 12px;
+      width: 13px;
+      height: 13px;
       border-radius: 50%;
       background: #FBBF24;
     }
     .stat-row {
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 5px;
     }
-    .stat-top {
+    .stat-label {
+      text-align: center;
+      font-size: ${rows.length >= 9 ? '15px' : '16px'};
+      font-weight: 900;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: #E2E8F0;
+      line-height: 1.1;
+    }
+    .stat-bar-row {
       display: grid;
-      grid-template-columns: 90px 1fr 90px;
+      grid-template-columns: 96px 1fr 96px;
       align-items: center;
+      gap: 18px;
     }
     .stat-val {
-      font-size: 22px;
+      font-size: ${rows.length >= 9 ? '28px' : '31px'};
       font-weight: 900;
       color: #FFFFFF;
       letter-spacing: 0.5px;
+      line-height: 1;
     }
     .stat-val.left {
-      text-align: left;
+      text-align: right;
     }
     .stat-val.right {
-      text-align: right;
+      text-align: left;
     }
     .stat-val.leader-home {
       color: #7DD3FC;
@@ -1033,18 +1055,10 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
     .stat-val.leader-away {
       color: #FCD34D;
     }
-    .stat-label {
-      text-align: center;
-      font-size: 14px;
-      font-weight: 800;
-      letter-spacing: 1.8px;
-      text-transform: uppercase;
-      color: #CBD5E1;
-    }
     .bar-track {
       width: 100%;
-      height: 10px;
-      background: rgba(255, 255, 255, 0.1);
+      height: ${rows.length >= 9 ? '12px' : '14px'};
+      background: rgba(255, 255, 255, 0.12);
       border-radius: 999px;
       overflow: hidden;
       display: flex;
@@ -1068,7 +1082,7 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
       justify-content: center;
     }
     .footer-brand img {
-      height: 62px;
+      height: 58px;
       width: auto;
       display: block;
     }
@@ -1097,24 +1111,25 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
         </svg>
       </div>
 
-      <div class="league-pill">
-        ${leagueLogoUrl ? `<img src="${leagueLogoUrl}" alt="${league}" />` : ''}
-        <span>${league}</span>
+      <div class="top-bar">
+        <div class="mini-scoreboard">
+          <div class="mini-crest">
+            ${homeLogo ? `<img src="${homeLogo}" alt="${home}" />` : ''}
+          </div>
+          <div class="mini-score">${homeScore}-${awayScore}</div>
+          <div class="mini-crest">
+            ${awayLogo ? `<img src="${awayLogo}" alt="${away}" />` : ''}
+          </div>
+        </div>
+
+        <div class="league-pill">
+          ${leagueLogoUrl ? `<img src="${leagueLogoUrl}" alt="${league}" />` : ''}
+          <span>${league}</span>
+        </div>
       </div>
     </div>
 
-    <div class="hero-bar">
-      <div class="stats-title">${statsTitle}</div>
-      <div class="mini-scoreboard">
-        <div class="mini-crest">
-          ${homeLogo ? `<img src="${homeLogo}" alt="${home}" />` : ''}
-        </div>
-        <div class="mini-score">${homeScore}-${awayScore}</div>
-        <div class="mini-crest">
-          ${awayLogo ? `<img src="${awayLogo}" alt="${away}" />` : ''}
-        </div>
-      </div>
-    </div>
+    <div class="stats-title">${statsTitle}</div>
 
     <div class="stats-card">
       <div class="team-legend">
