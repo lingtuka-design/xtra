@@ -234,6 +234,7 @@ export const espnService = {
     matchImage?: string;
     matchImages?: string[];
     matchPhotos?: { url: string; caption: string }[];
+    venue?: string;
   }> {
     const res = await fetch(
       `https://site.api.espn.com/apis/site/v2/sports/soccer/${leagueSlug}/summary?event=${eventId}`,
@@ -498,6 +499,7 @@ export const espnService = {
     }
 
     const matchImage = matchImages[0] || undefined;
+    const venue = data.gameInfo?.venue?.fullName || data.gameInfo?.venue?.shortName || undefined;
 
     return {
       score: {
@@ -520,6 +522,7 @@ export const espnService = {
       matchImage,
       matchImages,
       matchPhotos,
+      venue,
     };
   },
 };

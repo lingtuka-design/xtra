@@ -350,178 +350,331 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
   };
 
   if (isLineup) {
-    // EXACT LINEUP MODE - 100% faithful to user's uploaded design
-    const homeXI = parseList(url.searchParams.get('homeXI') || url.searchParams.get('homeStarters') || '');
-    const awayXI = parseList(url.searchParams.get('awayXI') || url.searchParams.get('awayStarters') || '');
+    // NEW ROYAL BLUE STARTING XI DESIGN (Unified with Goal & HT/FT Theme)
+    const rawHomeXI = parseList(url.searchParams.get('homeXI') || url.searchParams.get('homeStarters') || '');
+    const rawAwayXI = parseList(url.searchParams.get('awayXI') || url.searchParams.get('awayStarters') || '');
     let matchTime = url.searchParams.get('matchTime') || url.searchParams.get('time') || '06:00 PM';
     matchTime = matchTime.replace(/\s*IST\s*/gi, '').trim();
+    const venue = (url.searchParams.get('venue') || url.searchParams.get('stadium') || '').trim();
+    const leagueLogoUrl = resolveLeagueLogo(league);
+
+    const SURNAME_PREFIXES = new Set([
+      'van', 'von', 'de', 'del', 'della', 'di', 'da', 'do', 'dos', 'das',
+      'mac', 'mc', 'el', 'al', 'ben', 'bin', 'st.', 'saint', 'le', 'la'
+    ]);
+
+    const shortenPlayerName = (fullName: string): string => {
+      const cleaned = (fullName || '').replace(/\s*\([^)]*\)\s*/g, '').trim();
+      if (!cleaned) return '';
+      const parts = cleaned.split(/\s+/);
+      if (parts.length === 1) return parts[0].toUpperCase();
+      const last = parts[parts.length - 1];
+      const prev = parts[parts.length - 2].toLowerCase();
+      if (parts.length >= 2 && SURNAME_PREFIXES.has(prev)) {
+        return `${parts[parts.length - 2]} ${last}`.toUpperCase();
+      }
+      return last.toUpperCase();
+    };
+
+    const homeXI = rawHomeXI.map(shortenPlayerName);
+    const awayXI = rawAwayXI.map(shortenPlayerName);
 
     const lineupHtml = `<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <title>${home} vs ${away} - Lineup</title>
+  <title>${home} vs ${away} - Starting XI</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@900&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@600;700;800;900&display=swap" rel="stylesheet">
   <style>
     * {
       box-sizing: border-box;
       margin: 0;
       padding: 0;
     }
-    body {
+    html, body {
       width: 1024px;
       height: 1024px;
       overflow: hidden;
-      background-color: #FFFFFF;
-      position: relative;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: #06398A;
+      font-family: 'Anton', Impact, "Arial Black", sans-serif;
+      color: #FFFFFF;
       -webkit-font-smoothing: antialiased;
     }
-    /* 1. League Title: Top Left */
-    .league-title {
-      position: absolute;
-      top: 60px;
-      left: 62px;
-      font-family: Impact, "Arial Black", sans-serif;
-      font-style: italic;
-      font-size: 32px;
-      font-weight: 900;
-      letter-spacing: 1px;
-      color: #51565A;
-      text-transform: uppercase;
-    }
-    /* 2. Header: LINEUP Centered with Underline */
-    .header-box {
-      position: absolute;
-      top: 145px;
-      left: 50%;
-      transform: translateX(-50%);
+    .canvas {
+      position: relative;
+      width: 1024px;
+      height: 1024px;
       display: flex;
       flex-direction: column;
-      align-items: center;
-    }
-    .header-text {
-      font-family: Impact, "Arial Black", sans-serif;
-      font-size: 58px;
-      font-weight: 900;
-      letter-spacing: 2px;
-      color: #111111;
-      text-transform: uppercase;
-      line-height: 1;
-      border-bottom: 5px solid #111111;
-      padding-bottom: 2px;
-    }
-    /* 3. Crests and Match Time Row */
-    .crests-row {
-      position: absolute;
-      top: 185px;
-      left: 0;
-      width: 1024px;
-      height: 235px;
-      display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 0 85px;
+      padding: 34px 52px 30px 52px;
+      background-color: #06398A;
+      overflow: hidden;
     }
-    .crest-container {
-      width: 230px;
-      height: 230px;
+    .bg-shapes {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+      pointer-events: none;
+    }
+    .top-header {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+    .top-xxxx svg {
+      height: 18px;
+      width: auto;
+      display: block;
+    }
+    .league-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 6px 20px;
+      background: rgba(4, 28, 72, 0.72);
+      border: 1.5px solid rgba(255, 255, 255, 0.22);
+      border-radius: 999px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.22);
+    }
+    .league-pill img {
+      height: 24px;
+      width: auto;
+      object-fit: contain;
+    }
+    .league-pill span {
+      font-family: 'Inter', -apple-system, sans-serif;
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: 1.5px;
+      color: #FFFFFF;
+      text-transform: uppercase;
+    }
+    .main-stack {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+    }
+    .lineup-heading {
+      font-family: 'Anton', Impact, "Arial Black", sans-serif;
+      font-size: 94px;
+      line-height: 0.88;
+      letter-spacing: 3px;
+      color: #FFFFFF;
+      text-transform: uppercase;
+      text-align: center;
+    }
+    .match-row {
       display: flex;
       align-items: center;
       justify-content: center;
+      gap: 42px;
     }
-    .crest-img {
-      max-width: 215px;
-      max-height: 215px;
+    .crest-card {
+      width: 126px;
+      height: 126px;
+      background: #FFFFFF;
+      border-radius: 26px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 13px;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.24);
+    }
+    .crest-card img {
+      max-width: 98px;
+      max-height: 98px;
       object-fit: contain;
     }
-    .match-time {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-      font-size: 42px;
+    .vs-badge {
+      font-family: 'Anton', Impact, "Arial Black", sans-serif;
+      font-size: 54px;
+      line-height: 1;
+      letter-spacing: 2px;
+      color: #FCD34D;
+      text-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+    }
+    .info-bar {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 24px;
+      padding: 10px 28px;
+      background: rgba(4, 28, 72, 0.72);
+      border: 1.5px solid rgba(252, 211, 77, 0.35);
+      border-radius: 999px;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.22);
+      max-width: 900px;
+    }
+    .info-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      font-family: 'Inter', -apple-system, sans-serif;
+      font-size: 16px;
       font-weight: 800;
-      letter-spacing: 0.5px;
-      color: #AF0725;
-      text-align: center;
+      letter-spacing: 0.6px;
+      color: #FFFFFF;
+      text-transform: uppercase;
       white-space: nowrap;
     }
-    /* 4. Lineup Player Columns */
-    .lineup-columns {
-      position: absolute;
-      top: 410px;
-      left: 0;
-      width: 1024px;
-      display: flex;
-      justify-content: center;
-      gap: 190px;
+    .info-item .label {
+      color: #FCD34D;
     }
-    .xi-column {
-      width: 335px;
+    .info-divider {
+      width: 1.5px;
+      height: 18px;
+      background: rgba(255, 255, 255, 0.25);
+    }
+    .xi-grid {
+      width: 100%;
+      max-width: 860px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 22px;
+    }
+    .xi-card {
+      background: rgba(4, 28, 72, 0.58);
+      border: 1.5px solid rgba(255, 255, 255, 0.14);
+      border-radius: 22px;
+      padding: 18px 34px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.22);
       display: flex;
       flex-direction: column;
-      gap: 9px;
+      gap: 5px;
     }
-    .xi-column.left {
+    .xi-card.home {
       text-align: right;
       align-items: flex-end;
     }
-    .xi-column.right {
+    .xi-card.away {
       text-align: left;
       align-items: flex-start;
     }
-    .player-row {
-      font-size: 28px;
-      font-weight: 650;
-      color: #374151;
-      line-height: 1.25;
-      white-space: nowrap;
-      letter-spacing: -0.2px;
+    .xi-team-label {
+      font-family: 'Inter', -apple-system, sans-serif;
+      font-size: 14px;
+      font-weight: 900;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: #FCD34D;
+      margin-bottom: 4px;
     }
-    /* 5. Bottom Center Logo */
-    .bottom-logo-box {
-      position: absolute;
-      bottom: 35px;
-      left: 50%;
-      transform: translateX(-50%);
+    .player-row {
+      font-family: 'Inter', -apple-system, sans-serif;
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: 0.8px;
+      color: #FFFFFF;
+      text-transform: uppercase;
+      line-height: 1.36;
+      white-space: nowrap;
+    }
+    .footer-brand {
+      position: relative;
+      z-index: 2;
       display: flex;
       align-items: center;
       justify-content: center;
     }
-    .bottom-logo {
-      height: 48px;
-      object-fit: contain;
-    }
-    .bottom-logo-xtra {
-      height: 56px;
-      object-fit: contain;
+    .footer-brand img {
+      height: 66px;
+      width: auto;
+      display: block;
     }
   </style>
 </head>
 <body>
-  <div class="league-title">${league}</div>
-  <div class="header-box">
-    <div class="header-text">LINEUP</div>
-  </div>
-  <div class="crests-row">
-    <div class="crest-container">
-      ${homeLogo ? `<img src="${homeLogo}" alt="${home}" class="crest-img" />` : ''}
+  <div class="canvas">
+    <svg class="bg-shapes" viewBox="0 0 1024 1024" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <path d="M460 30 L1080 -70" stroke="#0C4DA8" stroke-width="145" stroke-linecap="round" />
+      <path d="M-20 315 L1080 140" stroke="#0C4DA8" stroke-width="145" stroke-linecap="round" />
+      <path d="M180 575 L1080 430" stroke="#0C4DA8" stroke-width="145" stroke-linecap="round" />
+      <path d="M-40 940 L1080 760" stroke="#0C4DA8" stroke-width="145" stroke-linecap="round" />
+      <path d="M120 1060 L920 620" stroke="#0C4DA8" stroke-width="115" stroke-linecap="round" />
+    </svg>
+
+    <div class="top-header">
+      <div class="top-xxxx">
+        <svg viewBox="0 0 130 28" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <g stroke="#FFFFFF" stroke-width="6.5" stroke-linecap="round">
+            <line x1="8" y1="6" x2="22" y2="20" /><line x1="22" y1="6" x2="8" y2="20" />
+            <line x1="38" y1="6" x2="52" y2="20" /><line x1="52" y1="6" x2="38" y2="20" />
+            <line x1="68" y1="6" x2="82" y2="20" /><line x1="82" y1="6" x2="68" y2="20" />
+            <line x1="98" y1="6" x2="112" y2="20" /><line x1="112" y1="6" x2="98" y2="20" />
+          </g>
+        </svg>
+      </div>
+
+      <div class="league-pill">
+        ${leagueLogoUrl ? `<img src="${leagueLogoUrl}" alt="${league}" />` : ''}
+        <span>${league}</span>
+      </div>
     </div>
-    <div class="match-time">${matchTime}</div>
-    <div class="crest-container">
-      ${awayLogo ? `<img src="${awayLogo}" alt="${away}" class="crest-img" />` : ''}
+
+    <div class="main-stack">
+      <div class="lineup-heading">STARTING XI</div>
+
+      <div class="match-row">
+        <div class="crest-card">
+          ${homeLogo ? `<img src="${homeLogo}" alt="${home}" />` : '<span style="font-size:48px;">⚽</span>'}
+        </div>
+        <div class="vs-badge">VS</div>
+        <div class="crest-card">
+          ${awayLogo ? `<img src="${awayLogo}" alt="${away}" />` : '<span style="font-size:48px;">⚽</span>'}
+        </div>
+      </div>
+
+      <div class="info-bar">
+        ${venue ? `
+        <div class="info-item">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FCD34D" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
+            <circle cx="12" cy="10" r="3"></circle>
+          </svg>
+          <span class="label">VENUE :</span>
+          <span>${venue}</span>
+        </div>
+        <div class="info-divider"></div>` : ''}
+        <div class="info-item">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FCD34D" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"></circle>
+            <polyline points="12 6 12 12 16 14"></polyline>
+          </svg>
+          <span class="label">TIME :</span>
+          <span>${matchTime}</span>
+        </div>
+      </div>
+
+      <div class="xi-grid">
+        <div class="xi-card home">
+          <div class="xi-team-label">${home}</div>
+          ${homeXI.map((p) => `<div class="player-row">${p}</div>`).join('')}
+        </div>
+
+        <div class="xi-card away">
+          <div class="xi-team-label">${away}</div>
+          ${awayXI.map((p) => `<div class="player-row">${p}</div>`).join('')}
+        </div>
+      </div>
     </div>
-  </div>
-  <div class="lineup-columns">
-    <div class="xi-column left">
-      ${homeXI.map((p) => `<div class="player-row">${p}</div>`).join('')}
+
+    <div class="footer-brand">
+      <img src="https://xtra-byd.pages.dev/logos/inkhel-xtra-goal.png" alt="Inkhel Xtra" />
     </div>
-    <div class="xi-column right">
-      ${awayXI.map((p) => `<div class="player-row">${p}</div>`).join('')}
-    </div>
-  </div>
-  <div class="bottom-logo-box">
-    <img src="${isFb ? INKHEL_XTRA_LIGHT_B64 : INKHEL_LOGO_B64}" class="${isFb ? 'bottom-logo-xtra' : 'bottom-logo'}" />
   </div>
 </body>
 </html>`;

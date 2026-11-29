@@ -578,6 +578,7 @@ function buildCardImageUrl(options: {
   homeXI?: string[];
   awayXI?: string[];
   matchTime?: string;
+  venue?: string;
   stats?: any;
   channel: 'fb' | 'wa';
   bgImage?: string;
@@ -609,6 +610,7 @@ function buildCardImageUrl(options: {
   if (options.homeXI && options.homeXI.length > 0) q.set('homeXI', options.homeXI.join(';'));
   if (options.awayXI && options.awayXI.length > 0) q.set('awayXI', options.awayXI.join(';'));
   if (options.matchTime) q.set('matchTime', options.matchTime);
+  if (options.venue) q.set('venue', options.venue);
   q.set('channel', options.channel);
   if (options.bgImage) q.set('bgImage', options.bgImage);
 
@@ -774,6 +776,7 @@ async function handlePoll(context: EventContext<Env, any, any>) {
               homeXI: summary.lineups.home.starters,
               awayXI: summary.lineups.away.starters,
               matchTime,
+              venue: summary.venue,
               channel: 'fb',
             });
 
@@ -788,6 +791,7 @@ async function handlePoll(context: EventContext<Env, any, any>) {
               homeXI: summary.lineups.home.starters,
               awayXI: summary.lineups.away.starters,
               matchTime,
+              venue: summary.venue,
               channel: 'wa',
             });
 
