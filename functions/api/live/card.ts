@@ -53,6 +53,26 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
   const scorer = (url.searchParams.get('scorer') || '').trim();
   const minute = (url.searchParams.get('minute') || '').trim();
 
+  const waPillCss = `
+    .wa-brand-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 8px 26px;
+      background: rgba(255, 255, 255, 0.96);
+      border-radius: 999px;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.28);
+    }
+    .footer-brand .wa-brand-pill img {
+      height: 40px;
+      width: auto;
+      display: block;
+    }`;
+
+  const brandFooterHtml = isFb
+    ? `<div class="footer-brand"><img src="https://xtra-byd.pages.dev/logos/inkhel-xtra-goal.png" alt="Inkhel Xtra" /></div>`
+    : `<div class="footer-brand"><div class="wa-brand-pill"><img src="https://xtra-byd.pages.dev/logos/inkhel-wa-goal.png" alt="Inkhel" /></div></div>`;
+
   // EXACT MINIMAL NO GOAL CARD (VAR Disallowed - Red #A80A24)
   if (isNoGoal) {
     const noGoalHtml = `<!DOCTYPE html>
@@ -123,6 +143,7 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
       line-height: 1;
       text-align: center;
     }
+    ${waPillCss}
   </style>
 </head>
 <body>
@@ -307,6 +328,7 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
       width: auto;
       display: block;
     }
+    ${waPillCss}
   </style>
 </head>
 <body>
@@ -350,9 +372,7 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
       </div>
     </div>
 
-    <div class="footer-brand">
-      <img src="https://xtra-byd.pages.dev/logos/inkhel-xtra-goal.png" alt="Inkhel Xtra" />
-    </div>
+    ${brandFooterHtml}
   </div>
 </body>
 </html>`;
@@ -680,6 +700,7 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
       justify-content: center;
     }
     .footer-brand img { height: 58px; width: auto; display: block; }
+    ${waPillCss}
   </style>
 </head>
 <body>
@@ -745,9 +766,7 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
       </div>
     </div>
 
-    <div class="footer-brand">
-      <img src="https://xtra-byd.pages.dev/logos/inkhel-xtra-goal.png" alt="Inkhel Xtra" />
-    </div>
+    ${brandFooterHtml}
   </div>
 </body>
 </html>`;
@@ -988,6 +1007,7 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
       width: auto;
       display: block;
     }
+    ${waPillCss}
   </style>
 </head>
 <body>
@@ -1065,9 +1085,7 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
       </div>
     </div>
 
-    <div class="footer-brand">
-      <img src="https://xtra-byd.pages.dev/logos/inkhel-xtra-goal.png" alt="Inkhel Xtra" />
-    </div>
+    ${brandFooterHtml}
   </div>
 </body>
 </html>`;
@@ -1360,6 +1378,7 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
       width: auto;
       display: block;
     }
+    ${waPillCss}
   </style>
 </head>
 <body>
@@ -1429,9 +1448,7 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
       </div>` : ''}
     </div>
 
-    <div class="footer-brand">
-      <img src="https://xtra-byd.pages.dev/logos/inkhel-xtra-goal.png" alt="Inkhel Xtra" />
-    </div>
+    ${brandFooterHtml}
   </div>
 </body>
 </html>`;

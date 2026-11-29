@@ -28,6 +28,47 @@ export class WhatsAppPoster {
       to = '120363179785749330@newsletter';
     }
 
+    let finalImageUrl = imageUrl || undefined;
+
+    // If imageUrl is a dynamic screenshot card (e.g. image.thum.io), pre-fetch and verify
+    // the rendered PNG bytes in Cloudflare Worker and pass as Base64 data URI to Render.
+    // This prevents Render shared-IP rate limits or slow screenshot drops on WhatsApp Channel!
+    if (finalImageUrl && (finalImageUrl.includes('image.thum.io') || finalImageUrl.includes('microlink.io') || finalImageUrl.includes('/api/live/card'))) {
+      try {
+        let imgRes = await fetch(finalImageUrl);
+        if (imgRes.ok) {
+          let buf = await imgRes.arrayBuffer();
+          let attempts = 0;
+          while (buf.byteLength < 35000 && attempts < 4) {
+            attempts++;
+            await new Promise((r) => setTimeout(r, 2000));
+            try {
+              const nextRes = await fetch(finalImageUrl);
+              if (nextRes.ok) {
+                const nextBuf = await nextRes.arrayBuffer();
+                if (nextBuf.byteLength > buf.byteLength) {
+                  buf = nextBuf;
+                }
+                if (buf.byteLength >= 35000) break;
+              }
+            } catch {}
+          }
+          if (buf.byteLength >= 35000) {
+            const bytes = new Uint8Array(buf);
+            let binary = '';
+            const chunkSize = 0x8000;
+            for (let i = 0; i < bytes.length; i += chunkSize) {
+              binary += String.fromCharCode(...bytes.subarray(i, i + chunkSize));
+            }
+            finalImageUrl = `data:image/png;base64,${btoa(binary)}`;
+            console.log(`[WhatsApp Poster] Verified & encoded dynamic graphic (${buf.byteLength} bytes) for WhatsApp.`);
+          }
+        }
+      } catch (preErr: any) {
+        console.warn('[WhatsApp Poster] Dynamic graphic pre-fetch warning:', preErr.message);
+      }
+    }
+
     const endpoint = `${baseUrl}/send`;
     let lastError: any = null;
 
@@ -44,8 +85,8 @@ export class WhatsAppPoster {
           body: JSON.stringify({
             to,
             caption,
-            imageUrl: imageUrl || undefined,
-            media: imageUrl || undefined,
+            imageUrl: finalImageUrl,
+            media: finalImageUrl,
           }),
         });
 

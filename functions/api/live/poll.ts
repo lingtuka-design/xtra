@@ -646,7 +646,7 @@ function buildCardImageUrl(options: {
   }
 
   const cardEndpoint = `https://xtra-byd.pages.dev/api/live/card?${q.toString()}`;
-  return `https://api.microlink.io/?url=${encodeURIComponent(cardEndpoint)}&screenshot=true&meta=false&embed=screenshot.url&viewport.width=1024&viewport.height=1024&viewport.deviceScaleFactor=1`;
+  return `https://image.thum.io/get/width/1024/crop/1024/viewportWidth/1024/viewportHeight/1024/noanimate/${cardEndpoint}`;
 }
 
 // POST or GET /api/live/poll -> checks all active tracked matches and auto-posts new goals to Xtra FB + WhatsApp
@@ -2179,7 +2179,7 @@ ${winnerTeam}-te chuan penalty shootout-ah ${winnerPens}-${loserPens} in hnehna 
                     ? `${ratingsRes.potm.name}${ratingsRes.potm.rating ? ` ${ratingsRes.potm.rating}` : ''}`
                     : undefined;
 
-                  const ratingsCardImage = buildCardImageUrl({
+                  const ratingsCardFb = buildCardImageUrl({
                     type: 'ratings',
                     home: match.home_team,
                     away: match.away_team,
@@ -2197,15 +2197,34 @@ ${winnerTeam}-te chuan penalty shootout-ah ${winnerPens}-${loserPens} in hnehna 
                     channel: 'fb',
                   });
 
-                  try {
-                    await fetch(ratingsCardImage).then((r) => r.blob()).catch(() => {});
-                  } catch {}
+                  const ratingsCardWa = buildCardImageUrl({
+                    type: 'ratings',
+                    home: match.home_team,
+                    away: match.away_team,
+                    homeScore: summary.score?.home || '0',
+                    awayScore: summary.score?.away || '0',
+                    homeLogo: match.home_logo,
+                    awayLogo: match.away_logo,
+                    status: 'RATINGS',
+                    leagueName,
+                    homeRatings: formatRatingsParam(ratingsRes.homeStarters),
+                    homeSubsRatings: formatRatingsParam(ratingsRes.homeSubs),
+                    awayRatings: formatRatingsParam(ratingsRes.awayStarters),
+                    awaySubsRatings: formatRatingsParam(ratingsRes.awaySubs),
+                    potm: potmStr,
+                    channel: 'wa',
+                  });
+
+                  await Promise.allSettled([
+                    fetch(ratingsCardFb).then((r) => r.blob()).catch(() => {}),
+                    fetch(ratingsCardWa).then((r) => r.blob()).catch(() => {}),
+                  ]);
 
                   if (env.FB_PAGE_ID && env.FB_PAGE_ACCESS_TOKEN) {
                     try {
                       await facebookPoster.postNews(
                         fbRatings,
-                        ratingsCardImage,
+                        ratingsCardFb,
                         env.FB_PAGE_ID,
                         env.FB_PAGE_ACCESS_TOKEN
                       );
@@ -2217,7 +2236,7 @@ ${winnerTeam}-te chuan penalty shootout-ah ${winnerPens}-${loserPens} in hnehna 
                   try {
                     await whatsappPoster.postNews(
                       waRatings,
-                      ratingsCardImage,
+                      ratingsCardWa,
                       env.WHATSAPP_API_TOKEN,
                       env.WHATSAPP_CHANNEL_ID,
                       env.WHATSAPP_API_URL
@@ -2229,7 +2248,7 @@ ${winnerTeam}-te chuan penalty shootout-ah ${winnerPens}-${loserPens} in hnehna 
                   try {
                     await telegramPoster.postNews(
                       toTelegramCaption(waRatings),
-                      ratingsCardImage,
+                      ratingsCardWa,
                       env.TELEGRAM_BOT_TOKEN,
                       env.TELEGRAM_CHANNEL_ID
                     );
