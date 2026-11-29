@@ -263,13 +263,14 @@ function formatHalfTimePost(
   scorersText: string,
   stats: any,
   leagueName: string,
-  redCardsText?: string
+  redCardsText?: string,
+  includeStatsText: boolean = true
 ): string {
   const header = `⏰${homeTeam} ${homeScore} - ${awayScore} ${awayTeam} (HT)`;
   const scorersSection = scorersText ? `⚽ ${scorersText}\n` : '';
   const redCardsSection = redCardsText ? `🟥 ${redCardsText}\n` : '';
   const eventsBlock = (scorersSection || redCardsSection) ? `${scorersSection}${redCardsSection}\n` : '\n';
-  const statsSection = hasMeaningfulStats(stats, leagueName)
+  const statsSection = includeStatsText && hasMeaningfulStats(stats, leagueName)
     ? `📊 Match Stats (HT):
 Possession: ${stats.home.possession} - ${stats.away.possession}
 Shots: ${stats.home.shots} (Target: ${stats.home.shotsOnTarget}\u200B) - ${stats.away.shots} (Target: ${stats.away.shotsOnTarget}\u200B)
@@ -292,13 +293,14 @@ function formatWhatsAppHalfTime(
   scorersText: string,
   stats: any,
   leagueName: string,
-  redCardsText?: string
+  redCardsText?: string,
+  includeStatsText: boolean = true
 ): string {
   const header = `⏰ *${homeTeam} ${homeScore} - ${awayScore} ${awayTeam} (HT)*`;
   const scorersSection = scorersText ? `⚽ ${scorersText}\n` : '';
   const redCardsSection = redCardsText ? `🟥 ${redCardsText}\n` : '';
   const eventsBlock = (scorersSection || redCardsSection) ? `${scorersSection}${redCardsSection}\n` : '\n';
-  const statsSection = hasMeaningfulStats(stats, leagueName)
+  const statsSection = includeStatsText && hasMeaningfulStats(stats, leagueName)
     ? `📊 *Match Stats (HT):*
 Possession: ${stats.home.possession} - ${stats.away.possession}
 Shots: ${stats.home.shots} (Target: ${stats.home.shotsOnTarget}\u200B) - ${stats.away.shots} (Target: ${stats.away.shotsOnTarget}\u200B)
@@ -323,7 +325,8 @@ function formatFullTimePost(
   stats: any,
   leagueName: string,
   shootout?: { home: string; away: string; homeWinner: boolean; awayWinner: boolean },
-  redCardsText?: string
+  redCardsText?: string,
+  includeStatsText: boolean = true
 ): string {
   let header = `🚨 ${homeTeam} ${homeScore} - ${awayScore} ${awayTeam} (FT)`;
   if (shootout) {
@@ -342,9 +345,17 @@ function formatFullTimePost(
   const scorersSection = scorersText ? `⚽ ${scorersText}\n` : '';
   const redCardsSection = redCardsText ? `🟥 ${redCardsText}\n` : '';
   const eventsBlock = (scorersSection || redCardsSection) ? `\n${scorersSection}${redCardsSection}\n` : '\n';
+  const statsSection = includeStatsText && hasMeaningfulStats(stats, leagueName)
+    ? `📊 Final Match Stats:
+Possession: ${stats.home.possession} - ${stats.away.possession}
+Shots: ${stats.home.shots} (Target: ${stats.home.shotsOnTarget}\u200B) - ${stats.away.shots} (Target: ${stats.away.shotsOnTarget}\u200B)
+Corners: ${stats.home.corners} - ${stats.away.corners}
+Fouls: ${stats.home.fouls} - ${stats.away.fouls}
+`
+    : '';
 
   return `${header}
-${eventsBlock}🏆 ${leagueName}
+${eventsBlock}${statsSection}🏆 ${leagueName}
 #InkhelxtraLive ${getLeagueHashtag(leagueName)} #FullTime`;
 }
 
@@ -358,7 +369,8 @@ function formatWhatsAppFullTime(
   stats: any,
   leagueName: string,
   shootout?: { home: string; away: string; homeWinner: boolean; awayWinner: boolean },
-  redCardsText?: string
+  redCardsText?: string,
+  includeStatsText: boolean = true
 ): string {
   let header = `🚨 *${homeTeam} ${homeScore} - ${awayScore} ${awayTeam} (FT)*`;
   if (shootout) {
@@ -377,9 +389,17 @@ function formatWhatsAppFullTime(
   const scorersSection = scorersText ? `⚽ ${scorersText}\n` : '';
   const redCardsSection = redCardsText ? `🟥 ${redCardsText}\n` : '';
   const eventsBlock = (scorersSection || redCardsSection) ? `\n${scorersSection}${redCardsSection}\n` : '\n';
+  const statsSection = includeStatsText && hasMeaningfulStats(stats, leagueName)
+    ? `📊 *Final Match Stats:*
+Possession: ${stats.home.possession} - ${stats.away.possession}
+Shots: ${stats.home.shots} (Target: ${stats.home.shotsOnTarget}\u200B) - ${stats.away.shots} (Target: ${stats.away.shotsOnTarget}\u200B)
+Corners: ${stats.home.corners} - ${stats.away.corners}
+Fouls: ${stats.home.fouls} - ${stats.away.fouls}
+`
+    : '';
 
   return `${header}
-${eventsBlock}🏆 *${leagueName}*
+${eventsBlock}${statsSection}🏆 *${leagueName}*
 
 👉 _Inkhel WhatsApp Channel_`;
 }
@@ -389,12 +409,15 @@ function formatStatsPost(
   awayTeam: string,
   homeScore: string,
   awayScore: string,
-  leagueName: string
+  leagueName: string,
+  phase: 'HT' | 'FT' = 'FT'
 ): string {
-  return `📊 Full Time Stats: ${homeTeam} ${homeScore} - ${awayScore} ${awayTeam}
+  const title = phase === 'HT' ? 'Half Time Stats' : 'Full Time Stats';
+  const tag = phase === 'HT' ? '#HalfTimeStats' : '#FullTimeStats';
+  return `📊 ${title}: ${homeTeam} ${homeScore} - ${awayScore} ${awayTeam}
 
 🏆 ${leagueName}
-#InkhelxtraLive ${getLeagueHashtag(leagueName)} #FullTimeStats`;
+#InkhelxtraLive ${getLeagueHashtag(leagueName)} ${tag}`;
 }
 
 function formatWhatsAppStats(
@@ -402,9 +425,11 @@ function formatWhatsAppStats(
   awayTeam: string,
   homeScore: string,
   awayScore: string,
-  leagueName: string
+  leagueName: string,
+  phase: 'HT' | 'FT' = 'FT'
 ): string {
-  return `📊 *Full Time Stats:* ${homeTeam} ${homeScore} - ${awayScore} ${awayTeam}
+  const title = phase === 'HT' ? 'Half Time Stats' : 'Full Time Stats';
+  return `📊 *${title}:* ${homeTeam} ${homeScore} - ${awayScore} ${awayTeam}
 
 🏆 *${leagueName}*
 
@@ -1549,7 +1574,8 @@ async function handlePoll(context: EventContext<Env, any, any>) {
             scorersText,
             summary.stats,
             leagueName,
-            redCardsText
+            redCardsText,
+            !shouldTrackGoals
           );
 
           const waHT = formatWhatsAppHalfTime(
@@ -1560,7 +1586,8 @@ async function handlePoll(context: EventContext<Env, any, any>) {
             scorersText,
             summary.stats,
             leagueName,
-            redCardsText
+            redCardsText,
+            !shouldTrackGoals
           );
 
           const statsSummary = summary.stats
@@ -1656,6 +1683,117 @@ async function handlePoll(context: EventContext<Env, any, any>) {
         }
       }
 
+      // 3b. Check Half Time Stats Graphic (~15 seconds after Half Time post, Live mode only)
+      if (shouldTrackGoals && !summary.status.isFullTime && hasMeaningfulStats(summary.stats, match.league_name)) {
+        try {
+          const htRecord = await env.DB.prepare(
+            'SELECT created_at FROM posted_match_events WHERE event_id = ? AND match_event_id = ?'
+          ).bind(match.event_id, `ht_${match.event_id}`).first<{ created_at: string }>();
+
+          if (htRecord?.created_at) {
+            const htTime = new Date(htRecord.created_at).getTime();
+            const elapsedSec = (Date.now() - htTime) / 1000;
+
+            if (elapsedSec >= 15) {
+              const htStatsEventId = `ht_stats_${match.event_id}`;
+              const htHomeScore = summary.score.home;
+              const htAwayScore = summary.score.away;
+              let claimedHtStats = false;
+              try {
+                const insertLock = await env.DB.prepare(
+                  'INSERT INTO posted_match_events (event_id, match_event_id, event_type, minute, text) VALUES (?, ?, ?, ?, ?)'
+                ).bind(match.event_id, htStatsEventId, 'ht_stats', 'HT+15s', `${match.home_team} ${htHomeScore}-${htAwayScore} ${match.away_team}`).run();
+                claimedHtStats = Boolean(insertLock.success);
+              } catch {
+                claimedHtStats = false;
+              }
+
+              if (claimedHtStats) {
+                const fbHtStats = formatStatsPost(
+                  match.home_team,
+                  match.away_team,
+                  htHomeScore,
+                  htAwayScore,
+                  leagueName,
+                  'HT'
+                );
+                const waHtStats = formatWhatsAppStats(
+                  match.home_team,
+                  match.away_team,
+                  htHomeScore,
+                  htAwayScore,
+                  leagueName,
+                  'HT'
+                );
+
+                const fbHtStatsPhoto = buildCardImageUrl({
+                  type: 'stats',
+                  home: match.home_team,
+                  away: match.away_team,
+                  homeScore: htHomeScore,
+                  awayScore: htAwayScore,
+                  homeLogo: match.home_logo,
+                  awayLogo: match.away_logo,
+                  status: 'HT_STATS',
+                  leagueName,
+                  stats: summary.stats,
+                  channel: 'fb',
+                });
+                const waHtStatsPhoto = buildCardImageUrl({
+                  type: 'stats',
+                  home: match.home_team,
+                  away: match.away_team,
+                  homeScore: htHomeScore,
+                  awayScore: htAwayScore,
+                  homeLogo: match.home_logo,
+                  awayLogo: match.away_logo,
+                  status: 'HT_STATS',
+                  leagueName,
+                  stats: summary.stats,
+                  channel: 'wa',
+                });
+
+                if (env.FB_PAGE_ID && env.FB_PAGE_ACCESS_TOKEN) {
+                  try {
+                    await facebookPoster.postNews(fbHtStats, fbHtStatsPhoto, env.FB_PAGE_ID, env.FB_PAGE_ACCESS_TOKEN);
+                  } catch (fbErr: any) {
+                    console.error('FB HT Stats graphic error:', fbErr.message);
+                  }
+                }
+
+                try {
+                  await whatsappPoster.postNews(
+                    waHtStats,
+                    waHtStatsPhoto,
+                    env.WHATSAPP_API_TOKEN,
+                    env.WHATSAPP_CHANNEL_ID,
+                    env.WHATSAPP_API_URL
+                  );
+                } catch (waErr: any) {
+                  console.error('WA HT Stats graphic error:', waErr.message);
+                }
+
+                try {
+                  await telegramPoster.postNews(
+                    toTelegramCaption(waHtStats),
+                    waHtStatsPhoto,
+                    env.TELEGRAM_BOT_TOKEN,
+                    env.TELEGRAM_CHANNEL_ID
+                  );
+                } catch (tgErr: any) {
+                  console.error('Telegram HT Stats graphic error:', tgErr.message);
+                }
+
+                totalPosted++;
+                logDetails.push(`Half Time Stats graphic posted: ${match.home_team} ${htHomeScore}-${htAwayScore} ${match.away_team}`);
+              }
+            }
+          }
+        } catch (htStatsErr: any) {
+          console.error('HT Stats posting error:', htStatsErr.message);
+        }
+      }
+
       // 4. Check Full Time Stats & Final Result
       if (summary.status.isFullTime && shouldTrackResults) {
         const ftEventId = `ft_${match.event_id}`;
@@ -1714,7 +1852,8 @@ async function handlePoll(context: EventContext<Env, any, any>) {
             summary.stats,
             leagueName,
             isShootoutConcluded ? summary.shootout : undefined,
-            redCardsText
+            redCardsText,
+            !shouldTrackGoals
           );
 
           const waFT = formatWhatsAppFullTime(
@@ -1726,7 +1865,8 @@ async function handlePoll(context: EventContext<Env, any, any>) {
             summary.stats,
             leagueName,
             isShootoutConcluded ? summary.shootout : undefined,
-            redCardsText
+            redCardsText,
+            !shouldTrackGoals
           );
 
           // If shootout was already included with FT, mark pen event as posted
@@ -1961,7 +2101,7 @@ async function handlePoll(context: EventContext<Env, any, any>) {
           await env.DB.prepare(
             'UPDATE live_tracked_matches SET status = "WAIT_SHOOTOUT", updated_at = CURRENT_TIMESTAMP WHERE event_id = ?'
           ).bind(match.event_id).run();
-        } else if (hasMeaningfulStats(summary.stats, match.league_name)) {
+        } else if (shouldTrackGoals && hasMeaningfulStats(summary.stats, match.league_name)) {
           await env.DB.prepare(
             'UPDATE live_tracked_matches SET status = "FT_WAIT_STATS", updated_at = CURRENT_TIMESTAMP WHERE event_id = ?'
           ).bind(match.event_id).run();
@@ -2091,7 +2231,7 @@ ${winnerTeam}-te chuan penalty shootout-ah ${winnerPens}-${loserPens} in hnehna 
           logDetails.push(`Penalty Shootout result posted: ${match.home_team} vs ${match.away_team}`);
 
           // Now deactivate or transition to FT_WAIT_STATS / FT_WAIT_RATINGS
-          if (hasMeaningfulStats(summary.stats, match.league_name)) {
+          if (shouldTrackGoals && hasMeaningfulStats(summary.stats, match.league_name)) {
             await env.DB.prepare(
               'UPDATE live_tracked_matches SET status = "FT_WAIT_STATS", updated_at = CURRENT_TIMESTAMP WHERE event_id = ?'
             ).bind(match.event_id).run();
@@ -2142,8 +2282,8 @@ ${winnerTeam}-te chuan penalty shootout-ah ${winnerPens}-${loserPens} in hnehna 
         } catch {}
       }
 
-      // 4d. Check Full Time Stats Graphic (~15 seconds after Full Time post)
-      if (hasMeaningfulStats(summary.stats, match.league_name)) {
+      // 4d. Check Full Time Stats Graphic (~15 seconds after Full Time post, Live mode only)
+      if (shouldTrackGoals && hasMeaningfulStats(summary.stats, match.league_name)) {
         try {
           const ftRecord = await env.DB.prepare(
             'SELECT created_at FROM posted_match_events WHERE event_id = ? AND match_event_id = ?'

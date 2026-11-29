@@ -767,6 +767,9 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
   }
 
   if (isStats) {
+    const isHtStats = rawStatus === 'HT_STATS' || rawStatus === 'HALF TIME STATS' || rawStatus.startsWith('HT');
+    const statsTitle = isHtStats ? 'HALF TIME STATS' : 'FULL TIME STATS';
+    const statsShortLabel = isHtStats ? 'Half Time Stats' : 'Full Time Stats';
     const homeScore = url.searchParams.get('homeScore') || '0';
     const awayScore = url.searchParams.get('awayScore') || '0';
     const leagueLogoUrl = resolveLeagueLogo(league);
@@ -836,7 +839,7 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <title>${home} ${homeScore}-${awayScore} ${away} - Full Time Stats</title>
+  <title>${home} ${homeScore}-${awayScore} ${away} - ${statsShortLabel}</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@600;700;800;900&display=swap" rel="stylesheet" />
@@ -1101,7 +1104,7 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
     </div>
 
     <div class="hero-bar">
-      <div class="stats-title">FULL TIME STATS</div>
+      <div class="stats-title">${statsTitle}</div>
       <div class="mini-scoreboard">
         <div class="mini-crest">
           ${homeLogo ? `<img src="${homeLogo}" alt="${home}" />` : ''}
