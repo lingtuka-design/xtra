@@ -4,6 +4,7 @@ const {
   useMultiFileAuthState,
   DisconnectReason,
   fetchLatestBaileysVersion,
+  fetchLatestWaWebVersion,
 } = require('@whiskeysockets/baileys');
 const pino = require('pino');
 const QRCode = require('qrcode');
@@ -144,15 +145,25 @@ async function startWhatsApp() {
       await restoreAuthFromD1();
     }
 
-    statusMessage = 'Loading auth state & Baileys version...';
+    statusMessage = 'Loading auth state & live WhatsApp Web version...';
     const { state, saveCreds } = await useMultiFileAuthState(AUTH_DIR);
     let version;
     try {
-      const latest = await fetchLatestBaileysVersion();
-      version = latest.version;
+      const waLatest = await fetchLatestWaWebVersion({});
+      if (waLatest?.version?.length === 3 && waLatest.isLatest !== false) {
+        version = waLatest.version;
+      } else {
+        const latest = await fetchLatestBaileysVersion();
+        version = latest.version;
+      }
     } catch (verErr) {
-      console.warn('[WhatsApp Bot] fetchLatestBaileysVersion failed, using fallback:', verErr.message);
-      version = [2, 3000, 1025190524];
+      console.warn('[WhatsApp Bot] fetchLatestWaWebVersion failed, trying fetchLatestBaileysVersion:', verErr.message);
+      try {
+        const latest = await fetchLatestBaileysVersion();
+        version = latest.version;
+      } catch {
+        version = [2, 3000, 1056653580];
+      }
     }
 
     statusMessage = `Connecting to WhatsApp (v${version.join('.')})...`;
