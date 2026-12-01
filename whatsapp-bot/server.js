@@ -160,7 +160,6 @@ async function startWhatsApp() {
       version,
       auth: state,
       logger,
-      printQRInTerminal: true,
       browser: ['Xtra Football', 'Chrome', '124.0.0'],
       syncFullHistory: false,
     });
