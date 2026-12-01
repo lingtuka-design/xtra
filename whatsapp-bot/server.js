@@ -29,6 +29,8 @@ let channelsList = [];
 const logger = pino({ level: 'silent' });
 
 let reconnectAttempts = 0;
+let statusMessage = 'Starting WhatsApp...';
+let lastErrorMsg = '';
 
 /**
  * Restore auth_info files from Cloudflare D1
@@ -129,84 +131,110 @@ async function clearD1Backup() {
  * Start Baileys WhatsApp Connection
  */
 async function startWhatsApp() {
-  if (!fs.existsSync(AUTH_DIR)) {
-    fs.mkdirSync(AUTH_DIR, { recursive: true });
-  }
-
-  // If local directory is empty or creds.json is missing, restore credentials from Cloudflare D1
-  const credsPath = path.join(AUTH_DIR, 'creds.json');
-  if (fs.readdirSync(AUTH_DIR).length === 0 || !fs.existsSync(credsPath)) {
-    await restoreAuthFromD1();
-  }
-
-  const { state, saveCreds } = await useMultiFileAuthState(AUTH_DIR);
-  const { version } = await fetchLatestBaileysVersion();
-
-  sock = makeWASocket({
-    version,
-    auth: state,
-    logger,
-    printQRInTerminal: true,
-    browser: ['Xtra Football', 'Chrome', '124.0.0'],
-    syncFullHistory: false,
-  });
-
-  sock.ev.on('creds.update', async () => {
-    await saveCreds();
-    await backupAuthToD1();
-  });
-
-  sock.ev.on('connection.update', async (update) => {
-    const { connection, lastDisconnect, qr } = update;
-
-    if (qr) {
-      currentQr = await QRCode.toDataURL(qr);
-      isConnected = false;
-      reconnectAttempts = 0;
-      console.log('[WhatsApp Bot] New QR Code generated. Visit web UI to scan.');
+  try {
+    statusMessage = 'Checking local auth folder...';
+    if (!fs.existsSync(AUTH_DIR)) {
+      fs.mkdirSync(AUTH_DIR, { recursive: true });
     }
 
-    if (connection === 'close') {
-      isConnected = false;
-      const statusCode = lastDisconnect?.error?.output?.statusCode;
-      const isLoggedOut = statusCode === DisconnectReason.loggedOut;
+    // If local directory is empty or creds.json is missing, restore credentials from Cloudflare D1
+    const credsPath = path.join(AUTH_DIR, 'creds.json');
+    if (fs.readdirSync(AUTH_DIR).length === 0 || !fs.existsSync(credsPath)) {
+      statusMessage = 'Restoring session from Cloudflare D1...';
+      await restoreAuthFromD1();
+    }
 
-      console.warn(
-        `[WhatsApp Bot] Connection closed. Reason code: ${statusCode}. Reconnecting: ${!isLoggedOut}`
-      );
+    statusMessage = 'Loading auth state & Baileys version...';
+    const { state, saveCreds } = await useMultiFileAuthState(AUTH_DIR);
+    let version;
+    try {
+      const latest = await fetchLatestBaileysVersion();
+      version = latest.version;
+    } catch (verErr) {
+      console.warn('[WhatsApp Bot] fetchLatestBaileysVersion failed, using fallback:', verErr.message);
+      version = [2, 3000, 1025190524];
+    }
 
-      if (isLoggedOut) {
-        console.error('[WhatsApp Bot] Explicit logout from phone. Clearing credentials...');
-        try {
-          fs.rmSync(AUTH_DIR, { recursive: true, force: true });
-        } catch {}
-        await clearD1Backup();
-        setTimeout(startWhatsApp, 2000);
-      } else {
-        // Normal transient network or restartRequired event: Reconnect cleanly using persistent D1 credentials
-        setTimeout(startWhatsApp, 2000);
-      }
-    } else if (connection === 'open') {
-      isConnected = true;
-      currentQr = null;
-      reconnectAttempts = 0;
-      userPhone = sock.user?.id ? sock.user.id.split(':')[0] : 'Connected';
-      console.log(`[WhatsApp Bot] ✅ Connected successfully! Phone: ${userPhone}`);
+    statusMessage = `Connecting to WhatsApp (v${version.join('.')})...`;
+    sock = makeWASocket({
+      version,
+      auth: state,
+      logger,
+      printQRInTerminal: true,
+      browser: ['Xtra Football', 'Chrome', '124.0.0'],
+      syncFullHistory: false,
+    });
 
-      // Persist complete session to Cloudflare D1 upon successful connection
+    sock.ev.on('creds.update', async () => {
+      await saveCreds();
       await backupAuthToD1();
+    });
 
-      // Attempt to load newsletters/channels list
-      try {
-        if (typeof sock.newsletterSubscribed === 'function') {
-          const subs = await sock.newsletterSubscribed();
-          channelsList = Array.isArray(subs) ? subs : [];
-        }
-      } catch (err) {
-        console.log('[WhatsApp Bot] Note: Could not fetch channel list automatically:', err.message);
+    sock.ev.on('connection.update', async (update) => {
+      const { connection, lastDisconnect, qr } = update;
+
+      if (qr) {
+        currentQr = await QRCode.toDataURL(qr);
+        isConnected = false;
+        reconnectAttempts = 0;
+        statusMessage = 'QR Code ready';
+        lastErrorMsg = '';
+        console.log('[WhatsApp Bot] New QR Code generated. Visit web UI to scan.');
       }
-    }
-  });
+
+      if (connection === 'close') {
+        isConnected = false;
+        reconnectAttempts++;
+        const statusCode = lastDisconnect?.error?.output?.statusCode;
+        const errMsg = lastDisconnect?.error?.message || '';
+        const isLoggedOut = statusCode === DisconnectReason.loggedOut || statusCode === 401;
+        lastErrorMsg = `Disconnected (code=${statusCode || 'none'}, attempt=${reconnectAttempts}): ${errMsg}`;
+        statusMessage = 'Reconnecting...';
+
+        console.warn(
+          `[WhatsApp Bot] Connection closed. Reason code: ${statusCode}. Reconnecting: ${!isLoggedOut}`
+        );
+
+        if (isLoggedOut) {
+          console.error('[WhatsApp Bot] Explicit logout / 401. Clearing credentials...');
+          try {
+            fs.rmSync(AUTH_DIR, { recursive: true, force: true });
+          } catch {}
+          await clearD1Backup();
+          setTimeout(startWhatsApp, 2000);
+        } else {
+          // Normal transient network or restartRequired event: Reconnect cleanly using persistent D1 credentials
+          setTimeout(startWhatsApp, 3000);
+        }
+      } else if (connection === 'open') {
+        isConnected = true;
+        currentQr = null;
+        reconnectAttempts = 0;
+        statusMessage = 'Connected';
+        lastErrorMsg = '';
+        userPhone = sock.user?.id ? sock.user.id.split(':')[0] : 'Connected';
+        console.log(`[WhatsApp Bot] ✅ Connected successfully! Phone: ${userPhone}`);
+
+        // Persist complete session to Cloudflare D1 upon successful connection
+        await backupAuthToD1();
+
+        // Attempt to load newsletters/channels list
+        try {
+          if (typeof sock.newsletterSubscribed === 'function') {
+            const subs = await sock.newsletterSubscribed();
+            channelsList = Array.isArray(subs) ? subs : [];
+          }
+        } catch (err) {
+          console.log('[WhatsApp Bot] Note: Could not fetch channel list automatically:', err.message);
+        }
+      }
+    });
+  } catch (err) {
+    lastErrorMsg = `startWhatsApp error: ${err.message}`;
+    statusMessage = 'Retrying connection...';
+    console.error('[WhatsApp Bot] startWhatsApp error:', err);
+    setTimeout(startWhatsApp, 5000);
+  }
 }
 
 startWhatsApp();
@@ -289,9 +317,11 @@ app.get('/', (req, res) => {
         <meta http-equiv="refresh" content="3">
       </head>
       <body style="font-family: sans-serif; background: #09090b; color: #f4f4f5; display:flex; justify-content:center; align-items:center; height:100vh;">
-        <div style="text-align:center;">
+        <div style="text-align:center; max-width: 480px; padding: 20px;">
           <h2>In-connect mek a ni...</h2>
           <p style="color:#a1a1aa;">QR Code a rawn in-generate mek, lo nghak lawk rawh...</p>
+          <p style="color:#71717a; font-size: 13px; margin-top: 14px;">Status: ${statusMessage}</p>
+          ${lastErrorMsg ? `<p style="color:#f87171; font-size: 12px; margin-top: 8px; word-break: break-word;">${lastErrorMsg}</p>` : ''}
         </div>
       </body>
     </html>
