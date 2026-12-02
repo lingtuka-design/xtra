@@ -14,6 +14,10 @@ export interface Env {
   WHATSAPP_API_URL?: string;
   TELEGRAM_BOT_TOKEN?: string;
   TELEGRAM_CHANNEL_ID?: string;
+  X_API_KEY?: string;
+  X_API_SECRET?: string;
+  X_ACCESS_TOKEN?: string;
+  X_ACCESS_TOKEN_SECRET?: string;
 }
 
 export interface TweetPhoto {
@@ -49,7 +53,7 @@ export interface PostRecord {
   tweet_url: string;
   tweet_created_at?: string;
   facebook_post_id?: string;
-  facebook_status: 'published' | 'failed' | 'skipped' | 'pending' | 'queued' | 'none' | 'publishing';
+  facebook_status: 'published' | 'failed' | 'skipped' | 'pending' | 'queued' | 'q2' | 'none' | 'publishing';
   publish_source?: 'queue' | 'direct';
   error_message?: string;
   created_at: string;

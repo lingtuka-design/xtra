@@ -2,6 +2,7 @@ import { Env, PostRecord } from '../types';
 import { facebookPoster } from '../services/facebookPoster';
 import { whatsappPoster } from '../services/whatsappPoster';
 import { telegramPoster } from '../services/telegramPoster';
+import { twitterPoster } from '../services/twitterPoster';
 import { applyDestinationHashtag } from '../services/hashtagHelper';
 import { reorderQueue } from '../services/queueService';
 
@@ -151,10 +152,29 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
       }
     }
 
+    // Publish to X (Twitter) if requested (Q2 / QUAD mode)
+    let xNotice = '';
+    if ((body as any).publish_twitter === true) {
+      try {
+        const xRes = await twitterPoster.postTweet(
+          post.mizo_translation,
+          post.primary_image_url,
+          env
+        );
+        if (xRes.success) {
+          xNotice = ' & X (Twitter)';
+        } else {
+          console.warn('X (Twitter) publish skipped/failed:', xRes.error);
+        }
+      } catch (xErr: any) {
+        console.warn('X (Twitter) publish error:', xErr.message);
+      }
+    }
+
     return Response.json({
       success: true,
       postId: fbResult.postId,
-      message: `Successfully published to Facebook Page${mainFbNotice}${waNotice}${tgNotice}!`,
+      message: `Successfully published to Facebook Page${mainFbNotice}${waNotice}${tgNotice}${xNotice}!`,
     });
   } catch (err: any) {
     return Response.json(
