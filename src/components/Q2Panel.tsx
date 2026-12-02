@@ -206,7 +206,6 @@ export const Q2Panel: React.FC<Q2PanelProps> = ({
         body: JSON.stringify({
           id: post.id,
           publish_main_fb: true,
-          publish_twitter: true,
         }),
       });
 
@@ -220,7 +219,7 @@ export const Q2Panel: React.FC<Q2PanelProps> = ({
         facebook_status: 'published',
         facebook_post_id: data.postId,
       });
-      setStatusMessage(data.message || '🔥 Q2: Inkhel Xtra FB, Inkhel FB, WhatsApp, Telegram, leh X (Twitter)-ah a in-post fel thlap e!');
+      setStatusMessage(data.message || '🔥 QUAD: Inkhel Xtra FB, Inkhel FB, WhatsApp Channel, leh Telegram-ah a rualin a in-post fel thlap e!');
     } catch (err: any) {
       setErrorMessage(err.message || 'QUAD post laiin buaina a awm');
     } finally {
@@ -279,7 +278,7 @@ export const Q2Panel: React.FC<Q2PanelProps> = ({
         <div className="flex items-center gap-2 font-medium min-w-0">
           <Flame className="w-4 h-4 text-red-600 flex-shrink-0" />
           <span>
-            <strong>Q2 (Manual Multi-Post Queue):</strong> Hetah hian auto-in a in-post lo ang. I duh hun hunah <strong>QUAD Post Now</strong> click la, Inkhel Xtra FB, Inkhel FB, WhatsApp Channel, Telegram, leh X (Twitter)-ah a rualin a in-post nghal ang.
+            <strong>Q2 (Manual Quad Queue):</strong> Hetah hian auto-in a in-post lo ang. I duh hun hunah <strong>QUAD Post Now</strong> click la, Inkhel Xtra FB, Inkhel FB, WhatsApp Channel, leh Telegram-ah a rualin a in-post nghal ang.
           </span>
         </div>
         <span className="font-bold text-red-700 bg-white border border-red-200 px-2.5 py-0.5 rounded-full text-[11px] whitespace-nowrap flex-shrink-0">
@@ -565,7 +564,7 @@ export const Q2Panel: React.FC<Q2PanelProps> = ({
                     ) : (
                       <>
                         <Send className="w-4 h-4" />
-                        <span>QUAD Post Now (FBs + WA + TG + X)</span>
+                        <span>QUAD Post Now (Xtra FB + Inkhel FB + WA + TG)</span>
                       </>
                     )}
                   </button>
