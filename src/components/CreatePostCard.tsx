@@ -221,6 +221,19 @@ export const CreatePostCard: React.FC<CreatePostCardProps> = ({
     }
   };
 
+  // Synchronously clear caption, history, height, and localStorage draft
+  const resetDraft = () => {
+    try {
+      localStorage.removeItem('xtra_create_post_draft');
+    } catch {}
+    setMizoCaption('');
+    setHistory(['']);
+    setHistoryIndex(0);
+    if (textareaRef.current) {
+      textareaRef.current.style.height = '220px';
+    }
+  };
+
   // Save to Queue (enters 15-minute drip queue and switches tab)
   const handleAddToQueue = async () => {
     if (!mizoCaption.trim()) {
@@ -251,8 +264,8 @@ export const CreatePostCard: React.FC<CreatePostCardProps> = ({
       }
 
       onPostCreated(data.post);
-      // Reset form
-      setMizoCaption('');
+      // Reset form synchronously before switching tabs
+      resetDraft();
       handleClearImage();
 
       // Immediately switch to the FB Queue tab as requested
@@ -308,7 +321,7 @@ export const CreatePostCard: React.FC<CreatePostCardProps> = ({
       }
       setStatusMessage(successMsg);
       // Reset form
-      setMizoCaption('');
+      resetDraft();
       handleClearImage();
     } catch (err: any) {
       setErrorMessage(err.message || 'Post laiin buaina a awm');
