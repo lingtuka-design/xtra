@@ -954,75 +954,82 @@ export const FixturesMakerPanel: React.FC<FixturesMakerPanelProps> = ({ onSwitch
                     display: 'flex',
                     flexDirection: 'column',
                     alignItems: 'center',
-                    padding: '46px 28px 40px 28px',
+                    justifyContent: 'space-between',
+                    padding: '28px 18px 26px 18px',
                     color: '#ffffff',
                     fontFamily:
-                      '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif',
-                    background:
-                      'radial-gradient(circle at 50% 12%, rgba(26, 38, 64, 0.45) 0%, rgba(5, 7, 12, 0.96) 80%), linear-gradient(180deg, #121927 0%, #06080e 100%)',
+                      "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
+                    backgroundColor: '#06398A',
                     overflow: 'hidden',
                   }}
                 >
-                  {/* Subtle Vignette Overlay */}
-                  <div
-                    className="absolute inset-0 pointer-events-none"
-                    style={{
-                      background: 'radial-gradient(circle at 50% 30%, transparent 35%, rgba(0,0,0,0.75) 100%)',
-                    }}
-                  />
-
-                  {/* Corner Dot Matrix Accents */}
-                  <div className="absolute top-[35px] right-[28px] z-4">
-                    <DotMatrixSvg />
-                  </div>
-                  <div className="absolute bottom-[45px] left-[28px] z-4">
-                    <DotMatrixSvg />
-                  </div>
+                  {/* Royal Blue Geometric Background Shapes */}
+                  <svg
+                    className="absolute inset-0 w-full h-full pointer-events-none z-0"
+                    viewBox="0 0 1024 1024"
+                    preserveAspectRatio="xMidYMid slice"
+                    fill="none"
+                    xmlns="http://www.w3.org/2000/svg"
+                  >
+                    <path d="M460 30 L1080 -70" stroke="#0C4DA8" strokeWidth="145" strokeLinecap="round" />
+                    <path d="M-20 315 L1080 140" stroke="#0C4DA8" strokeWidth="145" strokeLinecap="round" />
+                    <path d="M180 575 L1080 430" stroke="#0C4DA8" strokeWidth="145" strokeLinecap="round" />
+                    <path d="M-40 940 L1080 760" stroke="#0C4DA8" strokeWidth="145" strokeLinecap="round" />
+                    <path d="M120 1060 L920 620" stroke="#0C4DA8" strokeWidth="115" strokeLinecap="round" />
+                  </svg>
 
                   {/* Content Container */}
                   <div className="relative z-10 flex flex-col items-center w-full">
-                    {/* Top League Title */}
-                    <div
-                      className="text-[20px] font-black uppercase text-amber-400 tracking-[3px] mb-1.5"
-                      style={{ textShadow: '0 2px 8px rgba(0, 0, 0, 0.9)' }}
+                    {/* Top XXXX Mark */}
+                    <svg
+                      className="h-4 w-auto mb-2.5"
+                      viewBox="0 0 130 28"
+                      fill="none"
+                      xmlns="http://www.w3.org/2000/svg"
                     >
-                      {customLeagueTitle || 'MATCHWEEK FIXTURES'}
+                      <g stroke="#FFFFFF" strokeWidth="6.5" strokeLinecap="round">
+                        <line x1="8" y1="6" x2="22" y2="20" /><line x1="22" y1="6" x2="8" y2="20" />
+                        <line x1="38" y1="6" x2="52" y2="20" /><line x1="52" y1="6" x2="38" y2="20" />
+                        <line x1="68" y1="6" x2="82" y2="20" /><line x1="82" y1="6" x2="68" y2="20" />
+                        <line x1="98" y1="6" x2="112" y2="20" /><line x1="112" y1="6" x2="98" y2="20" />
+                      </g>
+                    </svg>
+
+                    {/* Top League Pill */}
+                    <div className="inline-flex items-center gap-2 px-5 py-1.5 rounded-full bg-[#041C48]/80 border border-white/20 shadow-md mb-2.5">
+                      <span className="text-[15px] font-black uppercase text-amber-300 tracking-[2.5px]">
+                        {customLeagueTitle || 'MATCHWEEK FIXTURES'}
+                      </span>
                     </div>
 
-                    {/* Subtitle / Big Header */}
+                    {/* Big Header */}
                     <div
-                      className="text-[36px] font-black uppercase tracking-[1px] text-white leading-none mb-3"
+                      className="text-[52px] font-black uppercase tracking-[2px] text-white leading-none mb-2.5"
                       style={{
-                        fontFamily: 'Impact, "Arial Black", sans-serif',
-                        textShadow: '0 3px 10px rgba(0, 0, 0, 0.9)',
+                        fontFamily: "'Anton', Impact, 'Arial Black', sans-serif",
+                        textShadow: '0 4px 14px rgba(0, 0, 0, 0.35)',
                       }}
                     >
                       UPCOMING FIXTURES
                     </div>
 
                     {/* Timezone Indicator Badge */}
-                    <div className="inline-flex items-center gap-1.5 bg-white/10 backdrop-blur-md border border-white/20 px-3.5 py-1 rounded-full text-[11px] font-extrabold uppercase tracking-wider text-stone-200 mb-6 shadow-xs">
-                      <Clock className="w-3 h-3 text-amber-400" />
+                    <div className="inline-flex items-center gap-1.5 bg-[#041C48]/75 border border-white/20 px-4 py-1 rounded-full text-[12px] font-extrabold uppercase tracking-wider text-sky-100 mb-5 shadow-xs">
+                      <Clock className="w-3.5 h-3.5 text-amber-300" />
                       <span>All Kick-off Times in IST</span>
                     </div>
 
                     {/* Grouped Match Fixtures List */}
                     {groupedFixtures.length === 0 ? (
-                      <div className="py-20 text-center text-stone-400 space-y-2">
-                        <p className="text-sm font-bold">Match thlan a la awm lo</p>
+                      <div className="py-20 text-center text-sky-100/70 space-y-2">
+                        <p className="text-base font-bold">Match thlan a la awm lo</p>
                       </div>
                     ) : (
-                      <div className="w-[760px] space-y-5">
+                      <div className="w-[782px] space-y-5">
                         {groupedFixtures.map((group, gIdx) => (
                           <div key={gIdx} className="space-y-2.5">
-                            {/* Date Header Banner */}
-                            <div
-                              className="w-full py-1.5 px-4 rounded-lg flex items-center justify-center font-black text-[14.5px] uppercase tracking-[1.5px] text-amber-300"
-                              style={{
-                                background: 'linear-gradient(90deg, rgba(138, 10, 10, 0) 0%, rgba(138, 10, 10, 0.85) 25%, rgba(138, 10, 10, 0.85) 75%, rgba(138, 10, 10, 0) 100%)',
-                                textShadow: '0 1px 3px rgba(0, 0, 0, 0.9)',
-                              }}
-                            >
+                            {/* Date Header Banner (Large & Clear) */}
+                            <div className="w-full py-2 px-5 rounded-xl bg-[#041C48]/85 border border-sky-300/30 flex items-center justify-center font-black text-[22px] uppercase tracking-[2px] text-amber-300 shadow-md">
                               {group.dateLabel}
                             </div>
 
@@ -1031,60 +1038,52 @@ export const FixturesMakerPanel: React.FC<FixturesMakerPanelProps> = ({ onSwitch
                               {group.matches.map((m) => (
                                 <div
                                   key={m.id}
-                                  className="w-full h-[70px] bg-white rounded-xl px-5 flex items-center justify-between"
-                                  style={{
-                                    boxShadow: '0 4px 14px rgba(0, 0, 0, 0.35)',
-                                  }}
+                                  className="w-full h-[78px] bg-white rounded-2xl px-4 flex items-center justify-between shadow-xl"
                                 >
                                   {/* Home Team */}
                                   <div className="flex items-center justify-end gap-3 flex-1 min-w-0 pr-3">
-                                    <span className="font-black text-[21px] text-stone-900 truncate uppercase tracking-tight text-right">
+                                    <span className="font-black text-[22px] text-slate-900 truncate uppercase tracking-tight text-right">
                                       {shortenClubName(m.homeTeam)}
                                     </span>
-                                    <div className="w-[42px] h-[42px] flex items-center justify-center shrink-0">
+                                    <div className="w-[46px] h-[46px] flex items-center justify-center shrink-0">
                                       {m.homeLogo ? (
                                         <img
                                           src={getSafeImageSrc(m.homeLogo)}
                                           alt=""
-                                          className="max-w-[40px] max-h-[40px] object-contain"
+                                          className="max-w-[44px] max-h-[44px] object-contain"
                                           crossOrigin="anonymous"
-                                          style={{ filter: 'drop-shadow(0 2px 3px rgba(0,0,0,0.15))' }}
                                         />
                                       ) : (
-                                        <span className="text-xl">⚽</span>
+                                        <span className="text-2xl">⚽</span>
                                       )}
                                     </div>
                                   </div>
 
-                                  {/* Center Time Pill */}
+                                  {/* Center Time Pill (Large & Bold) */}
                                   <div
-                                    className="bg-stone-900 text-white rounded-lg px-4 py-1.5 text-center shrink-0 flex items-center justify-center border border-stone-800"
-                                    style={{
-                                      minWidth: '118px',
-                                      boxShadow: 'inset 0 1px 2px rgba(255,255,255,0.15)',
-                                    }}
+                                    className="bg-[#041C48] text-amber-300 rounded-xl px-4 py-2 text-center shrink-0 flex items-center justify-center border-2 border-[#0C4DA8] shadow-md"
+                                    style={{ minWidth: '142px' }}
                                   >
-                                    <span className="text-[19px] font-black text-amber-400 tracking-wide">
+                                    <span className="text-[24px] font-black tracking-wide leading-none">
                                       {m.istTime}
                                     </span>
                                   </div>
 
                                   {/* Away Team */}
                                   <div className="flex items-center justify-start gap-3 flex-1 min-w-0 pl-3">
-                                    <div className="w-[42px] h-[42px] flex items-center justify-center shrink-0">
+                                    <div className="w-[46px] h-[46px] flex items-center justify-center shrink-0">
                                       {m.awayLogo ? (
                                         <img
                                           src={getSafeImageSrc(m.awayLogo)}
                                           alt=""
-                                          className="max-w-[40px] max-h-[40px] object-contain"
+                                          className="max-w-[44px] max-h-[44px] object-contain"
                                           crossOrigin="anonymous"
-                                          style={{ filter: 'drop-shadow(0 2px 3px rgba(0,0,0,0.15))' }}
                                         />
                                       ) : (
-                                        <span className="text-xl">⚽</span>
+                                        <span className="text-2xl">⚽</span>
                                       )}
                                     </div>
-                                    <span className="font-black text-[21px] text-stone-900 truncate uppercase tracking-tight text-left">
+                                    <span className="font-black text-[22px] text-slate-900 truncate uppercase tracking-tight text-left">
                                       {shortenClubName(m.awayTeam)}
                                     </span>
                                   </div>
@@ -1095,24 +1094,15 @@ export const FixturesMakerPanel: React.FC<FixturesMakerPanelProps> = ({ onSwitch
                         ))}
                       </div>
                     )}
+                  </div>
 
-                    {/* Footer Branding Logo */}
-                    <div className="relative z-10 flex flex-col items-center justify-center mt-7">
-                      <div className="flex items-center justify-center scale-95">
-                        <InkhelSvgLogo />
-                      </div>
-                      {brandLogo === 'fb' && (
-                        <div
-                          className="text-[16px] font-extrabold text-white -mt-1"
-                          style={{
-                            letterSpacing: '0.6px',
-                            textShadow: '0 2px 4px rgba(0, 0, 0, 0.8)',
-                          }}
-                        >
-                          Xtra
-                        </div>
-                      )}
-                    </div>
+                  {/* Footer Branding Logo */}
+                  <div className="relative z-10 flex items-center justify-center mt-6">
+                    <img
+                      src={brandLogo === 'fb' ? '/logos/inkhel-xtra-goal.png' : '/logos/inkhel-wa-goal.png?v=3'}
+                      alt={brandLogo === 'fb' ? 'Inkhel Xtra' : 'Inkhel'}
+                      className="h-14 w-auto object-contain"
+                    />
                   </div>
                 </div>
               </div>
