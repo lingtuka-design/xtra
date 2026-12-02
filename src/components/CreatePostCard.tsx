@@ -1,16 +1,14 @@
 import React, { useState, useRef } from 'react';
-import { 
-  Sparkles, 
-  Send, 
-  PlusCircle, 
-  Image as ImageIcon, 
-  Link as LinkIcon, 
-  Upload, 
-  X, 
-  Loader2, 
-  CheckCircle, 
+import {
+  Send,
+  PlusCircle,
+  Image as ImageIcon,
+  Link as LinkIcon,
+  Upload,
+  X,
+  Loader2,
+  CheckCircle,
   AlertCircle,
-  FileText,
   Clock
 } from 'lucide-react';
 import { Post } from '../types';
@@ -56,14 +54,12 @@ export const CreatePostCard: React.FC<CreatePostCardProps> = ({
   onPostCreated,
   onSwitchToQueue,
 }) => {
-  const [englishText, setEnglishText] = useState('');
   const [mizoCaption, setMizoCaption] = useState('');
   const [photoUrl, setPhotoUrl] = useState('');
   const [photoPreview, setPhotoPreview] = useState<string | null>(null);
-  const [authorName, setAuthorName] = useState('Xtra Breaking');
+  const [authorName] = useState('Xtra Breaking');
   const [imageInputMode, setImageInputMode] = useState<'upload' | 'url'>('upload');
 
-  const [isTranslating, setIsTranslating] = useState(false);
   const [isQueueing, setIsQueueing] = useState(false);
   const [publishingTarget, setPublishingTarget] = useState<'both' | 'fb_only' | 'quad' | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
@@ -90,41 +86,6 @@ export const CreatePostCard: React.FC<CreatePostCardProps> = ({
       const nextPos = start + emoji.length;
       textarea.setSelectionRange(nextPos, nextPos);
     }, 0);
-  };
-
-  // Paraphrase English text to Mizo using Gemini AI
-  const handleParaphrase = async () => {
-    if (!englishText.trim()) {
-      setErrorMessage('English news text copy-paste hmasa phawt rawh.');
-      return;
-    }
-
-    setIsTranslating(true);
-    setErrorMessage(null);
-    setStatusMessage(null);
-
-    try {
-      const res = await fetch('/api/translate', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          englishText: englishText.trim(),
-          authorName: authorName.trim() || 'Football News',
-        }),
-      });
-
-      const data = (await res.json()) as any;
-      if (!res.ok || !data.success) {
-        throw new Error(data.error || 'Gemini paraphrase a hlawhchham');
-      }
-
-      setMizoCaption(data.mizoText);
-      setStatusMessage('✨ Gemini-in Mizo tawngin a paraphrase fel ta e! A hnuaiah hian i duh tawkin i edit thei ang.');
-    } catch (err: any) {
-      setErrorMessage(err.message || 'Gemini paraphrase laiin buaina a awm');
-    } finally {
-      setIsTranslating(false);
-    }
   };
 
   // Optimize and compress image on client before sending to API
@@ -219,7 +180,7 @@ export const CreatePostCard: React.FC<CreatePostCardProps> = ({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           mizo_translation: mizoCaption.trim(),
-          original_text: englishText.trim() || mizoCaption.trim(),
+          original_text: mizoCaption.trim(),
           primary_image_url: photoUrl || null,
           author_name: authorName.trim() || 'Xtra Editorial',
           facebook_status: 'queued',
@@ -234,7 +195,6 @@ export const CreatePostCard: React.FC<CreatePostCardProps> = ({
 
       onPostCreated(data.post);
       // Reset form
-      setEnglishText('');
       setMizoCaption('');
       handleClearImage();
 
@@ -267,7 +227,7 @@ export const CreatePostCard: React.FC<CreatePostCardProps> = ({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           mizo_translation: mizoCaption.trim(),
-          original_text: englishText.trim() || mizoCaption.trim(),
+          original_text: mizoCaption.trim(),
           primary_image_url: photoUrl || null,
           author_name: authorName.trim() || 'Xtra Editorial',
           publish_now: true,
@@ -291,7 +251,6 @@ export const CreatePostCard: React.FC<CreatePostCardProps> = ({
       }
       setStatusMessage(successMsg);
       // Reset form
-      setEnglishText('');
       setMizoCaption('');
       handleClearImage();
     } catch (err: any) {
@@ -319,42 +278,7 @@ export const CreatePostCard: React.FC<CreatePostCardProps> = ({
       )}
 
       <div className="space-y-4">
-        {/* Section 1: English News + Gemini Paraphraser */}
-        <div className="p-3.5 sm:p-4 rounded-xl bg-[#FAF8F5] border border-stone-200 space-y-2.5">
-          <div className="flex items-center justify-between flex-wrap gap-2">
-            <label className="text-xs font-semibold text-stone-700 flex items-center gap-1.5">
-              <FileText className="w-3.5 h-3.5 text-stone-500" />
-              <span>English News Copy-Paste Rawh:</span>
-            </label>
-            <button
-              onClick={handleParaphrase}
-              disabled={isTranslating || !englishText.trim()}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-stone-950 font-bold text-xs shadow-xs transition-all disabled:opacity-40"
-              title="Letling and paraphrase with Gemini AI"
-            >
-              {isTranslating ? (
-                <>
-                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                  <span>Gemini-in a letling mek...</span>
-                </>
-              ) : (
-                <>
-                  <Sparkles className="w-3.5 h-3.5 fill-stone-950" />
-                  <span>✨ Gemini-in Mizo-ah Letling Rawh</span>
-                </>
-              )}
-            </button>
-          </div>
-          <textarea
-            value={englishText}
-            onChange={(e) => setEnglishText(e.target.value)}
-            rows={3}
-            placeholder="Copy and paste English football tweet or article here..."
-            className="w-full bg-white border border-stone-300 rounded-xl p-3 text-xs sm:text-sm text-stone-900 placeholder:text-stone-400 focus:outline-none focus:border-amber-500"
-          />
-        </div>
-
-        {/* Section 2: Mizo Caption (Main Content) */}
+        {/* Mizo Caption (Main Content) */}
         <div>
           <div className="flex items-center justify-between mb-1.5">
             <label className="text-xs font-bold text-stone-900 flex items-center gap-1.5">
@@ -386,7 +310,7 @@ export const CreatePostCard: React.FC<CreatePostCardProps> = ({
             value={mizoCaption}
             onChange={(e) => setMizoCaption(e.target.value)}
             rows={7}
-            placeholder="Mizo caption hetah hian type lut rawh, emaw a chunga Gemini lehlin sa hi duh tawkin edit rawh..."
+            placeholder="Mizo caption hetah hian type lut rawh..."
             className="w-full bg-[#FCFAF6] focus:bg-white border border-stone-300 rounded-xl p-4 text-[15px] sm:text-base text-stone-900 placeholder:text-stone-400 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500/30 leading-relaxed font-normal min-h-[180px] resize-y shadow-xs"
           />
         </div>

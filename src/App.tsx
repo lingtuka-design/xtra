@@ -7,10 +7,11 @@ import { LiveMatchesPanel } from './components/LiveMatchesPanel';
 import { GraphicMakerPanel } from './components/GraphicMakerPanel';
 import { FixturesMakerPanel } from './components/FixturesMakerPanel';
 import { TableMakerPanel } from './components/TableMakerPanel';
+import { Q2Panel } from './components/Q2Panel';
 import { LoginModal } from './components/LoginModal';
 import { AnalyticsModal } from './components/AnalyticsModal';
 import { Post } from './types';
-import { Search, AlertCircle, ArrowUp, Clock, PenSquare, Radio, Sparkles, Moon } from 'lucide-react';
+import { Search, AlertCircle, ArrowUp, Clock, PenSquare, Radio, Sparkles, Moon, Flame } from 'lucide-react';
 
 export default function App() {
   const [currentUser, setCurrentUser] = useState<{ username: string } | null>(() => {
@@ -30,7 +31,7 @@ export default function App() {
   const [loading, setLoading] = useState<boolean>(true);
   const [selectedImage, setSelectedImage] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState<string>('');
-  const [activeTab, setActiveTab] = useState<'create' | 'live' | 'queue' | 'graphic' | 'published'>('create');
+  const [activeTab, setActiveTab] = useState<'create' | 'live' | 'queue' | 'graphic' | 'q2'>('create');
   const [graphicMode, setGraphicMode] = useState<'stats' | 'fixtures' | 'table'>('stats');
   const [showScrollTop, setShowScrollTop] = useState<boolean>(false);
   const [showAnalyticsModal, setShowAnalyticsModal] = useState<boolean>(false);
@@ -99,11 +100,11 @@ export default function App() {
     return posts.filter((p) => p.facebook_status === 'queued' || p.facebook_status === 'failed' || p.facebook_status === 'publishing').length;
   }, [posts]);
 
-  // Count published posts (latest 5)
-  const publishedCount = useMemo(() => {
-    const total = posts.filter((p) => p.facebook_status === 'published').length;
-    return Math.min(total, 5);
+  // Q2 manual quad-post queue items
+  const q2Posts = useMemo(() => {
+    return posts.filter((p) => p.facebook_status === 'q2');
   }, [posts]);
+  const q2Count = q2Posts.length;
 
   // Helper to parse SQLite UTC timestamps into epoch milliseconds
   const parseUtcMs = (dateStr?: string | null): number => {
@@ -250,7 +251,6 @@ export default function App() {
   const filteredPosts = useMemo(() => {
     let list = posts.filter((post) => {
       if (activeTab === 'queue' && post.facebook_status !== 'queued' && post.facebook_status !== 'failed' && post.facebook_status !== 'publishing') return false;
-      if (activeTab === 'published' && post.facebook_status !== 'published') return false;
 
       const query = searchQuery.toLowerCase().trim();
       if (!query) return true;
@@ -268,16 +268,6 @@ export default function App() {
         const posB = queueInfoMap.get(b.id)?.position ?? 9999;
         return posA - posB;
       });
-    }
-
-    if (activeTab === 'published') {
-      list = [...list]
-        .sort((a, b) => {
-          const timeA = new Date(a.updated_at || a.created_at).getTime();
-          const timeB = new Date(b.updated_at || b.created_at).getTime();
-          return timeB - timeA;
-        })
-        .slice(0, 5);
     }
 
     return list;
@@ -431,33 +421,41 @@ export default function App() {
               <span>GRAPHIC</span>
             </button>
 
-            {/* 5. PUBLISHED */}
+            {/* 5. Q2 (Manual Quad Post Queue) */}
             <button
-              onClick={() => setActiveTab('published')}
+              onClick={() => setActiveTab('q2')}
               className={`flex-1 py-2 px-3 rounded-xl transition-all text-center flex items-center justify-center gap-1.5 font-bold uppercase tracking-wide whitespace-nowrap ${
-                activeTab === 'published'
-                  ? 'bg-emerald-600 text-white shadow-xs'
+                activeTab === 'q2'
+                  ? 'bg-red-600 text-white shadow-xs'
                   : 'text-stone-600 hover:text-stone-900'
               }`}
             >
-              <span>PUBLISHED</span>
-              {publishedCount > 0 && (
+              <Flame className={`w-3.5 h-3.5 ${activeTab === 'q2' ? 'text-amber-200' : 'text-red-500'}`} />
+              <span>Q2</span>
+              {q2Count > 0 && (
                 <span
                   className={`text-[10px] px-1.5 py-0.2 rounded-full font-bold ${
-                    activeTab === 'published'
-                      ? 'bg-white text-emerald-800'
-                      : 'bg-emerald-100 text-emerald-800 border border-emerald-200'
+                    activeTab === 'q2'
+                      ? 'bg-white text-red-700'
+                      : 'bg-red-100 text-red-700 border border-red-200'
                   }`}
                 >
-                  {publishedCount}
+                  {q2Count}
                 </span>
               )}
             </button>
           </div>
 
-          {/* Conditional: Graphic Panel vs Create Post vs Live Matches vs Queue/Published Views */}
+          {/* Conditional: Graphic Panel vs Create Post vs Live Matches vs Q2 vs Queue Views */}
           {activeTab === 'live' ? (
             <LiveMatchesPanel />
+          ) : activeTab === 'q2' ? (
+            <Q2Panel
+              q2Posts={q2Posts}
+              onPostCreated={handlePostCreated}
+              onPostUpdated={handlePostUpdated}
+              onPostDeleted={handlePostDeleted}
+            />
           ) : activeTab === 'graphic' ? (
             graphicMode === 'fixtures' ? (
               <FixturesMakerPanel
@@ -521,21 +519,7 @@ export default function App() {
                 </div>
               )}
 
-              {/* Published Banner (Latest 5) */}
-              {activeTab === 'published' && (
-                <div className="p-3 mb-4 rounded-xl bg-emerald-50/80 border border-emerald-200/80 flex items-center justify-between gap-3 text-xs text-emerald-900 shadow-xs">
-                  <div className="flex items-center gap-2 font-medium min-w-0">
-                    <span className="truncate sm:whitespace-normal">
-                      <strong>Published Posts:</strong> Post chhuak hnuhnung ber 5 chauh tarlan a ni.
-                    </span>
-                  </div>
-                  <span className="font-semibold text-emerald-700 bg-white border border-emerald-200 px-2.5 py-0.5 rounded-full text-[11px] whitespace-nowrap flex-shrink-0 shadow-2xs">
-                    Latest 5
-                  </span>
-                </div>
-              )}
-
-              {/* Search Bar for Queue / Published */}
+              {/* Search Bar for Queue */}
               <div className="mb-4">
                 <div className="relative">
                   <Search className="w-4 h-4 text-stone-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />

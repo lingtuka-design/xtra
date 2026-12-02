@@ -40,11 +40,11 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
     const stmt = env.DB.prepare(query);
     const { results } = await stmt.bind(...params).all<PostRecord>();
 
-    // When fetching general feed, always include all queued/publishing posts so they never vanish from the queue tab
+    // When fetching general feed, always include all queued/publishing/q2 posts so they never vanish from their tabs
     let finalData = results || [];
     if (!fbStatus && (!source || source === 'all') && (!search || !search.trim())) {
       const { results: allQueued } = await env.DB.prepare(
-        "SELECT * FROM posts WHERE facebook_status IN ('queued', 'publishing') ORDER BY updated_at ASC, id ASC"
+        "SELECT * FROM posts WHERE facebook_status IN ('queued', 'publishing', 'q2') ORDER BY updated_at ASC, id ASC"
       ).all<PostRecord>();
 
       if (allQueued && allQueued.length > 0) {
