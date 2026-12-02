@@ -328,10 +328,14 @@ export const Q2Panel: React.FC<Q2PanelProps> = ({
           <textarea
             ref={textareaRef}
             value={caption}
-            onChange={(e) => setCaption(e.target.value)}
+            onChange={(e) => {
+              setCaption(e.target.value);
+              e.target.style.height = 'auto';
+              e.target.style.height = `${Math.max(160, e.target.scrollHeight)}px`;
+            }}
             rows={5}
             placeholder="Q2-a dah tur caption hetah hian type lut rawh..."
-            className="w-full bg-[#FCFAF6] focus:bg-white border border-stone-300 rounded-xl p-3.5 text-[15px] text-stone-900 placeholder:text-stone-400 focus:outline-none focus:border-red-500 focus:ring-1 focus:ring-red-500/30 leading-relaxed min-h-[130px] resize-y shadow-xs"
+            className="w-full bg-[#FFFDF7] focus:bg-white border border-stone-300 rounded-2xl p-4 text-[18px] leading-[1.65] text-stone-900 placeholder:text-stone-400 focus:outline-none focus:border-red-500 focus:ring-1 focus:ring-red-500/30 min-h-[160px] resize-none overflow-hidden shadow-xs"
           />
         </div>
 

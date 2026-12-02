@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import {
   Send,
   PlusCircle,
@@ -9,7 +9,11 @@ import {
   Loader2,
   CheckCircle,
   AlertCircle,
-  Clock
+  Clock,
+  Undo2,
+  Redo2,
+  List,
+  Trash2
 } from 'lucide-react';
 import { Post } from '../types';
 
@@ -54,7 +58,15 @@ export const CreatePostCard: React.FC<CreatePostCardProps> = ({
   onPostCreated,
   onSwitchToQueue,
 }) => {
-  const [mizoCaption, setMizoCaption] = useState('');
+  const [mizoCaption, setMizoCaption] = useState<string>(() => {
+    try {
+      return localStorage.getItem('xtra_create_post_draft') || '';
+    } catch {
+      return '';
+    }
+  });
+  const [history, setHistory] = useState<string[]>([mizoCaption]);
+  const [historyIndex, setHistoryIndex] = useState<number>(0);
   const [photoUrl, setPhotoUrl] = useState('');
   const [photoPreview, setPhotoPreview] = useState<string | null>(null);
   const [authorName] = useState('Xtra Breaking');
@@ -68,25 +80,70 @@ export const CreatePostCard: React.FC<CreatePostCardProps> = ({
   const fileInputRef = useRef<HTMLInputElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
-  // Quick insert emoji at current cursor position in Mizo caption
-  const handleInsertEmoji = (emoji: string) => {
+  // Persist draft & auto-resize Google Keep-style note editor
+  useEffect(() => {
+    try {
+      if (mizoCaption) {
+        localStorage.setItem('xtra_create_post_draft', mizoCaption);
+      } else {
+        localStorage.removeItem('xtra_create_post_draft');
+      }
+    } catch {}
+
+    const el = textareaRef.current;
+    if (el) {
+      el.style.height = 'auto';
+      el.style.height = `${Math.max(220, el.scrollHeight)}px`;
+    }
+  }, [mizoCaption]);
+
+  const updateCaptionWithHistory = (nextText: string) => {
+    setMizoCaption(nextText);
+    const sliced = history.slice(0, historyIndex + 1);
+    if (sliced[sliced.length - 1] !== nextText) {
+      const nextHist = [...sliced.slice(-29), nextText];
+      setHistory(nextHist);
+      setHistoryIndex(nextHist.length - 1);
+    }
+  };
+
+  const handleUndo = () => {
+    if (historyIndex > 0) {
+      const nextIdx = historyIndex - 1;
+      setHistoryIndex(nextIdx);
+      setMizoCaption(history[nextIdx]);
+    }
+  };
+
+  const handleRedo = () => {
+    if (historyIndex < history.length - 1) {
+      const nextIdx = historyIndex + 1;
+      setHistoryIndex(nextIdx);
+      setMizoCaption(history[nextIdx]);
+    }
+  };
+
+  // Quick insert emoji or snippet at current cursor position
+  const handleInsertText = (snippet: string) => {
     const textarea = textareaRef.current;
     if (!textarea) {
-      setMizoCaption((prev) => prev + emoji);
+      updateCaptionWithHistory(mizoCaption + snippet);
       return;
     }
 
     const start = textarea.selectionStart ?? mizoCaption.length;
     const end = textarea.selectionEnd ?? mizoCaption.length;
-    const updated = mizoCaption.substring(0, start) + emoji + mizoCaption.substring(end);
-    setMizoCaption(updated);
+    const updated = mizoCaption.substring(0, start) + snippet + mizoCaption.substring(end);
+    updateCaptionWithHistory(updated);
 
     setTimeout(() => {
       textarea.focus();
-      const nextPos = start + emoji.length;
+      const nextPos = start + snippet.length;
       textarea.setSelectionRange(nextPos, nextPos);
     }, 0);
   };
+
+  const handleInsertEmoji = (emoji: string) => handleInsertText(emoji);
 
   // Optimize and compress image on client before sending to API
   const compressImage = (file: File): Promise<string> => {
@@ -278,26 +335,16 @@ export const CreatePostCard: React.FC<CreatePostCardProps> = ({
       )}
 
       <div className="space-y-4">
-        {/* Mizo Caption (Main Content) */}
-        <div>
-          <div className="flex items-center justify-between mb-1.5">
-            <label className="text-xs font-bold text-stone-900 flex items-center gap-1.5">
-              <span>✏️</span>
-              <span>Facebook Post Caption (Mizo ṭawng - A hnuaia mi hi a in-post tur a ni):</span>
-            </label>
-            <span className="text-[11px] text-stone-500">
-              {mizoCaption.length} characters
-            </span>
-          </div>
-
+        {/* Google Keep-style Mobile-Friendly Note Editor */}
+        <div className="rounded-2xl bg-[#FFFDF7] border border-stone-300/90 focus-within:border-amber-500 focus-within:ring-2 focus-within:ring-amber-500/20 shadow-xs overflow-hidden transition-all">
           {/* Quick Emoji Bar */}
-          <div className="flex items-center gap-1 mb-2 overflow-x-auto pb-1 pt-0.5 scrollbar-none">
+          <div className="flex items-center gap-1.5 px-3 py-2.5 bg-stone-50/80 border-b border-stone-200/80 overflow-x-auto scrollbar-none">
             {QUICK_EMOJIS.map((emoji) => (
               <button
                 key={emoji}
                 type="button"
                 onClick={() => handleInsertEmoji(emoji)}
-                className="w-7 h-7 sm:w-8 sm:h-8 flex items-center justify-center rounded-lg bg-stone-100 hover:bg-stone-200 active:scale-95 text-sm sm:text-base border border-stone-200/80 transition-all shadow-2xs flex-shrink-0 cursor-pointer"
+                className="w-8 h-8 flex items-center justify-center rounded-lg bg-white hover:bg-stone-100 active:scale-95 text-base border border-stone-200/80 transition-all shadow-2xs flex-shrink-0 cursor-pointer"
                 title={`Insert ${emoji}`}
               >
                 {emoji}
@@ -305,14 +352,63 @@ export const CreatePostCard: React.FC<CreatePostCardProps> = ({
             ))}
           </div>
 
+          {/* Auto-expanding Keep-style Textarea */}
           <textarea
             ref={textareaRef}
             value={mizoCaption}
-            onChange={(e) => setMizoCaption(e.target.value)}
+            onChange={(e) => updateCaptionWithHistory(e.target.value)}
             rows={7}
-            placeholder="Mizo caption hetah hian type lut rawh..."
-            className="w-full bg-[#FCFAF6] focus:bg-white border border-stone-300 rounded-xl p-4 text-[15px] sm:text-base text-stone-900 placeholder:text-stone-400 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500/30 leading-relaxed font-normal min-h-[180px] resize-y shadow-xs"
+            placeholder="Note / Post tur hetah hian type lut rawh..."
+            className="w-full bg-transparent px-4 py-4 sm:px-5 sm:py-4 text-[18px] leading-[1.65] tracking-[0.01em] text-stone-900 placeholder:text-stone-400 focus:outline-none font-normal min-h-[220px] resize-none overflow-hidden"
           />
+
+          {/* Bottom Keep-style Action & Word Count Toolbar */}
+          <div className="flex items-center justify-between gap-2 px-3 py-2 bg-stone-50/70 border-t border-stone-200/70 text-xs text-stone-500">
+            <div className="flex items-center gap-1">
+              <button
+                type="button"
+                onClick={handleUndo}
+                disabled={historyIndex <= 0}
+                className="p-1.5 rounded-lg hover:bg-stone-200/70 text-stone-600 disabled:opacity-30 cursor-pointer"
+                title="Undo"
+              >
+                <Undo2 className="w-4 h-4" />
+              </button>
+              <button
+                type="button"
+                onClick={handleRedo}
+                disabled={historyIndex >= history.length - 1}
+                className="p-1.5 rounded-lg hover:bg-stone-200/70 text-stone-600 disabled:opacity-30 cursor-pointer"
+                title="Redo"
+              >
+                <Redo2 className="w-4 h-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => handleInsertText(mizoCaption && !mizoCaption.endsWith('\n') ? '\n• ' : '• ')}
+                className="px-2 py-1 rounded-lg hover:bg-stone-200/70 text-stone-600 flex items-center gap-1 font-semibold cursor-pointer"
+                title="Insert Bullet Point"
+              >
+                <List className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">Bullet</span>
+              </button>
+              {mizoCaption.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => updateCaptionWithHistory('')}
+                  className="px-2 py-1 rounded-lg hover:bg-red-50 text-stone-500 hover:text-red-600 flex items-center gap-1 font-semibold cursor-pointer"
+                  title="Clear text"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  <span className="hidden sm:inline">Clear</span>
+                </button>
+              )}
+            </div>
+
+            <span className="text-[11px] font-medium text-stone-500 whitespace-nowrap">
+              {mizoCaption.trim() ? mizoCaption.trim().split(/\s+/).length : 0} words · {mizoCaption.length} chars
+            </span>
+          </div>
         </div>
 
         {/* Section 3: Image Upload or URL */}
