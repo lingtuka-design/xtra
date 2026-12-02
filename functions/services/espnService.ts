@@ -76,121 +76,131 @@ export const espnService = {
     const allMatches: EspnMatch[] = [];
     const seenIds = new Set<string>();
 
-    for (const l of leagues) {
-      const endpoints = [
-        `https://site.api.espn.com/apis/site/v2/sports/soccer/${l.slug}/scoreboard?dates=${dToday}`,
-        `https://site.api.espn.com/apis/site/v2/sports/soccer/${l.slug}/scoreboard?dates=${dTomorrow}`,
-        `https://site.api.espn.com/apis/site/v2/sports/soccer/${l.slug}/scoreboard?dates=${dDayAfter}`,
-        `https://site.api.espn.com/apis/site/v2/sports/soccer/${l.slug}/scoreboard?dates=${dYesterday}`,
-        `https://site.api.espn.com/apis/site/v2/sports/soccer/${l.slug}/scoreboard`,
-      ];
+    const leagueResults = await Promise.all(
+      leagues.map(async (l) => {
+        const leagueMatches: EspnMatch[] = [];
+        const endpoints = [
+          `https://site.api.espn.com/apis/site/v2/sports/soccer/${l.slug}/scoreboard?dates=${dToday}`,
+          `https://site.api.espn.com/apis/site/v2/sports/soccer/${l.slug}/scoreboard?dates=${dTomorrow}`,
+          `https://site.api.espn.com/apis/site/v2/sports/soccer/${l.slug}/scoreboard?dates=${dDayAfter}`,
+          `https://site.api.espn.com/apis/site/v2/sports/soccer/${l.slug}/scoreboard?dates=${dYesterday}`,
+          `https://site.api.espn.com/apis/site/v2/sports/soccer/${l.slug}/scoreboard`,
+        ];
 
-      try {
-        const responses = await Promise.all(
-          endpoints.map((ep) =>
-            fetch(ep, {
-              headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)' },
-            })
-              .then((r) => (r.ok ? ((r.json() as unknown) as any) : null))
-              .catch(() => null)
-          )
-        );
+        try {
+          const responses = await Promise.all(
+            endpoints.map((ep) =>
+              fetch(ep, {
+                headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)' },
+              })
+                .then((r) => (r.ok ? ((r.json() as unknown) as any) : null))
+                .catch(() => null)
+            )
+          );
 
-        for (const data of responses) {
-          if (!data) continue;
-          const events = data.events || [];
+          for (const data of responses) {
+            if (!data) continue;
+            const events = data.events || [];
 
-          for (const ev of events) {
-            if (seenIds.has(ev.id)) continue;
+            for (const ev of events) {
+              const comp = ev.competitions?.[0];
+              if (!comp) continue;
 
-            const comp = ev.competitions?.[0];
-            if (!comp) continue;
+              const state = comp.status?.type?.state || 'pre';
+              // Automatically hide/exclude full time matches as requested
+              if (state === 'post') continue;
 
-            const state = comp.status?.type?.state || 'pre';
-            // Automatically hide/exclude full time matches as requested
-            if (state === 'post') continue;
+              // Strictly only include matches that are currently live OR within the upcoming 48 hours window
+              const matchTime = new Date(ev.date).getTime();
+              const minWindow = now.getTime() - 4 * 60 * 60 * 1000; // allow recently started active matches
+              const maxWindow = now.getTime() + 48 * 60 * 60 * 1000;
+              if (state !== 'in' && (matchTime < minWindow || matchTime > maxWindow)) {
+                continue;
+              }
 
-            // Strictly only include matches that are currently live OR within the upcoming 48 hours window
-            const matchTime = new Date(ev.date).getTime();
-            const minWindow = now.getTime() - 4 * 60 * 60 * 1000; // allow recently started active matches
-            const maxWindow = now.getTime() + 48 * 60 * 60 * 1000;
-            if (state !== 'in' && (matchTime < minWindow || matchTime > maxWindow)) {
-              continue;
+              const home = comp.competitors?.find((c: any) => c.homeAway === 'home');
+              const away = comp.competitors?.find((c: any) => c.homeAway === 'away');
+              if (!home || !away) continue;
+
+              // For La Liga: Strictly only include Barcelona and Real Madrid matches with their opponents
+              if (l.key === 'LL') {
+                const isBarcaOrMadrid = (team: any) => {
+                  const id = String(team?.id || '');
+                  if (id === '83' || id === '86') return true;
+                  const name = `${team?.displayName || ''} ${team?.name || ''} ${team?.shortDisplayName || ''}`.toLowerCase();
+                  return name.includes('barcelona') || name.includes('barca') || name.includes('real madrid');
+                };
+
+                const hasTargetTeam = isBarcaOrMadrid(home.team) || isBarcaOrMadrid(away.team);
+                if (!hasTargetTeam) continue;
+              }
+
+              // For Bundesliga: Strictly only include Bayern Munich matches with their opponents
+              if (l.key === 'BL') {
+                const isBayern = (team: any) => {
+                  const id = String(team?.id || '');
+                  if (id === '132') return true;
+                  const name = `${team?.displayName || ''} ${team?.name || ''} ${team?.shortDisplayName || ''}`.toLowerCase();
+                  return name.includes('bayern');
+                };
+
+                const hasTargetTeam = isBayern(home.team) || isBayern(away.team);
+                if (!hasTargetTeam) continue;
+              }
+
+              // For Indian Football League (IFL): Strictly only include Chanmari FC matches
+              if (l.key === 'IFL' || (l.key as string) === 'IL') {
+                const isChanmari = (team: any) => {
+                  const name = `${team?.displayName || ''} ${team?.name || ''} ${team?.shortDisplayName || ''}`.toLowerCase();
+                  return name.includes('chanmari');
+                };
+
+                const hasTargetTeam = isChanmari(home.team) || isChanmari(away.team);
+                if (!hasTargetTeam) continue;
+              }
+
+              leagueMatches.push({
+                id: ev.id,
+                league: l.key,
+                leagueName: l.name,
+                name: ev.name,
+                shortName: ev.shortName,
+                date: ev.date,
+                statusState: state,
+                statusDetail: comp.status?.type?.shortDetail || comp.status?.type?.description || 'Scheduled',
+                displayClock: comp.status?.displayClock || "0'",
+                homeTeam: {
+                  id: home.team?.id || '',
+                  name: home.team?.displayName || 'Home Team',
+                  shortName: home.team?.shortDisplayName || home.team?.name || 'Home',
+                  abbreviation: home.team?.abbreviation || 'HOM',
+                  logo: resolveTeamLogo(home.team?.displayName || '', home.team?.logo),
+                  score: home.score || '0',
+                },
+                awayTeam: {
+                  id: away.team?.id || '',
+                  name: away.team?.displayName || 'Away Team',
+                  shortName: away.team?.shortDisplayName || away.team?.name || 'Away',
+                  abbreviation: away.team?.abbreviation || 'AWY',
+                  logo: resolveTeamLogo(away.team?.displayName || '', away.team?.logo),
+                  score: away.score || '0',
+                },
+              });
             }
-
-            const home = comp.competitors?.find((c: any) => c.homeAway === 'home');
-            const away = comp.competitors?.find((c: any) => c.homeAway === 'away');
-            if (!home || !away) continue;
-
-            // For La Liga: Strictly only include Barcelona and Real Madrid matches with their opponents
-            if (l.key === 'LL') {
-              const isBarcaOrMadrid = (team: any) => {
-                const id = String(team?.id || '');
-                if (id === '83' || id === '86') return true;
-                const name = `${team?.displayName || ''} ${team?.name || ''} ${team?.shortDisplayName || ''}`.toLowerCase();
-                return name.includes('barcelona') || name.includes('barca') || name.includes('real madrid');
-              };
-
-              const hasTargetTeam = isBarcaOrMadrid(home.team) || isBarcaOrMadrid(away.team);
-              if (!hasTargetTeam) continue;
-            }
-
-            // For Bundesliga: Strictly only include Bayern Munich matches with their opponents
-            if (l.key === 'BL') {
-              const isBayern = (team: any) => {
-                const id = String(team?.id || '');
-                if (id === '132') return true;
-                const name = `${team?.displayName || ''} ${team?.name || ''} ${team?.shortDisplayName || ''}`.toLowerCase();
-                return name.includes('bayern');
-              };
-
-              const hasTargetTeam = isBayern(home.team) || isBayern(away.team);
-              if (!hasTargetTeam) continue;
-            }
-
-            // For Indian Football League (IFL): Strictly only include Chanmari FC matches
-            if (l.key === 'IFL' || (l.key as string) === 'IL') {
-              const isChanmari = (team: any) => {
-                const name = `${team?.displayName || ''} ${team?.name || ''} ${team?.shortDisplayName || ''}`.toLowerCase();
-                return name.includes('chanmari');
-              };
-
-              const hasTargetTeam = isChanmari(home.team) || isChanmari(away.team);
-              if (!hasTargetTeam) continue;
-            }
-
-            seenIds.add(ev.id);
-            allMatches.push({
-              id: ev.id,
-              league: l.key,
-              leagueName: l.name,
-              name: ev.name,
-              shortName: ev.shortName,
-              date: ev.date,
-              statusState: state,
-              statusDetail: comp.status?.type?.shortDetail || comp.status?.type?.description || 'Scheduled',
-              displayClock: comp.status?.displayClock || "0'",
-              homeTeam: {
-                id: home.team?.id || '',
-                name: home.team?.displayName || 'Home Team',
-                shortName: home.team?.shortDisplayName || home.team?.name || 'Home',
-                abbreviation: home.team?.abbreviation || 'HOM',
-                logo: resolveTeamLogo(home.team?.displayName || '', home.team?.logo),
-                score: home.score || '0',
-              },
-              awayTeam: {
-                id: away.team?.id || '',
-                name: away.team?.displayName || 'Away Team',
-                shortName: away.team?.shortDisplayName || away.team?.name || 'Away',
-                abbreviation: away.team?.abbreviation || 'AWY',
-                logo: resolveTeamLogo(away.team?.displayName || '', away.team?.logo),
-                score: away.score || '0',
-              },
-            });
           }
+        } catch (err: any) {
+          console.warn(`ESPN fetch error for ${l.key}:`, err.message);
         }
-      } catch (err: any) {
-        console.warn(`ESPN fetch error for ${l.key}:`, err.message);
+
+        return leagueMatches;
+      })
+    );
+
+    for (const leagueMatches of leagueResults) {
+      for (const m of leagueMatches) {
+        if (seenIds.has(m.id)) continue;
+        seenIds.add(m.id);
+        allMatches.push(m);
       }
     }
 

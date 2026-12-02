@@ -36,12 +36,27 @@ interface EspnMatch {
   manualFtPhoto?: string;
 }
 
+const LIVE_CACHE_KEY = 'xtra_live_matches_cache_v1';
+
+function readCachedMatches(): { matches: EspnMatch[]; ts: number } | null {
+  try {
+    const raw = localStorage.getItem(LIVE_CACHE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (Array.isArray(parsed?.matches) && parsed.matches.length > 0 && Date.now() - (parsed.ts || 0) < 10 * 60 * 1000) {
+      return parsed;
+    }
+  } catch {}
+  return null;
+}
+
 export const LiveMatchesPanel: React.FC = () => {
-  const [matches, setMatches] = useState<EspnMatch[]>([]);
-  const [loading, setLoading] = useState(true);
+  const initialCache = useRef(readCachedMatches());
+  const [matches, setMatches] = useState<EspnMatch[]>(initialCache.current?.matches || []);
+  const [loading, setLoading] = useState(!initialCache.current);
   const [updatingId, setUpdatingId] = useState<string | null>(null);
   const [activeFilter, setActiveFilter] = useState<'ALL' | 'PL' | 'EFL' | 'LL' | 'BL' | 'UCL' | 'UNL' | 'ISL' | 'IFL'>('ALL');
-  const [lastUpdated, setLastUpdated] = useState<Date>(new Date());
+  const [lastUpdated, setLastUpdated] = useState<Date>(initialCache.current?.ts ? new Date(initialCache.current.ts) : new Date());
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
 
   // Manual Photo Modal state
@@ -60,7 +75,11 @@ export const LiveMatchesPanel: React.FC = () => {
         const data = (await res.json()) as any;
         if (data.success && Array.isArray(data.matches)) {
           setMatches(data.matches);
-          setLastUpdated(new Date());
+          const now = new Date();
+          setLastUpdated(now);
+          try {
+            localStorage.setItem(LIVE_CACHE_KEY, JSON.stringify({ ts: now.getTime(), matches: data.matches }));
+          } catch {}
         }
       }
     } catch (err) {
@@ -71,7 +90,8 @@ export const LiveMatchesPanel: React.FC = () => {
   };
 
   useEffect(() => {
-    fetchMatches();
+    // If cached fixtures exist, show them immediately and refresh silently in background
+    fetchMatches(Boolean(initialCache.current));
     // Poll fixtures every 60s
     const interval = setInterval(() => {
       fetchMatches(true);
