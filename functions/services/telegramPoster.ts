@@ -69,7 +69,56 @@ export class TelegramPoster {
             }
             console.warn('Telegram sendPhoto (multipart) failed:', data.description || res.statusText);
           } else {
-            // 2. Standard HTTP/HTTPS Image URL
+            // 2. Dynamic graphic (image.thum.io / microlink / card): pre-fetch & upload verified PNG bytes directly
+            const isDynamicGraphic =
+              photoUrl.includes('image.thum.io') ||
+              photoUrl.includes('microlink.io') ||
+              photoUrl.includes('/api/live/card');
+
+            if (isDynamicGraphic) {
+              try {
+                let imgRes = await fetch(photoUrl);
+                if (imgRes.ok && (imgRes.headers.get('content-type') || '').startsWith('image/')) {
+                  let blob = await imgRes.blob();
+                  let attempts = 0;
+                  while (blob.size < 25000 && attempts < 4) {
+                    attempts++;
+                    await new Promise((r) => setTimeout(r, 2000));
+                    try {
+                      const nextRes = await fetch(photoUrl);
+                      if (nextRes.ok && (nextRes.headers.get('content-type') || '').startsWith('image/')) {
+                        const nextBlob = await nextRes.blob();
+                        if (nextBlob.size > blob.size) blob = nextBlob;
+                        if (blob.size >= 25000) break;
+                      }
+                    } catch {}
+                  }
+                  if (blob.size >= 15000) {
+                    const formData = new FormData();
+                    formData.append('chat_id', targetChat);
+                    formData.append('photo', blob, 'card.png');
+                    if (safeCaption) {
+                      formData.append('caption', safeCaption);
+                    }
+                    const upRes = await fetch(`https://api.telegram.org/bot${token}/sendPhoto`, {
+                      method: 'POST',
+                      body: formData,
+                    });
+                    const upData = (await upRes.json()) as any;
+                    if (upRes.ok && upData.ok) {
+                      return {
+                        success: true,
+                        messageId: String(upData.result?.message_id),
+                      };
+                    }
+                  }
+                }
+              } catch (dynErr: any) {
+                console.warn('Telegram dynamic graphic pre-fetch failed, falling back to URL:', dynErr.message);
+              }
+            }
+
+            // 3. Standard HTTP/HTTPS Image URL
             const photoEndpoint = `https://api.telegram.org/bot${token}/sendPhoto`;
             const res = await fetch(photoEndpoint, {
               method: 'POST',

@@ -689,6 +689,20 @@ function buildCardImageUrl(options: {
   return `https://image.thum.io/get/width/1024/crop/1024/viewportWidth/1024/viewportHeight/1024/noanimate/${cardEndpoint}`;
 }
 
+async function prewarmGraphicUrl(url: string | undefined): Promise<void> {
+  if (!url || (!url.includes('image.thum.io') && !url.includes('/api/live/card'))) return;
+  try {
+    const res = await fetch(url);
+    if (res.ok) {
+      const b = await res.blob();
+      if (b.size < 25000) {
+        await new Promise((r) => setTimeout(r, 2000));
+        await fetch(url).then((r) => r.blob()).catch(() => {});
+      }
+    }
+  } catch {}
+}
+
 // POST or GET /api/live/poll -> checks all active tracked matches and auto-posts new goals to Xtra FB + WhatsApp
 export const onRequestGet: PagesFunction<Env> = async (context) => {
   return handlePoll(context);
@@ -1074,19 +1088,11 @@ async function handlePoll(context: EventContext<Env, any, any>) {
                 leagueName
               );
 
-              // Pre-warm the goal card so thum.io finishes rendering and caches the 380KB PNG
-              try {
-                const preRes = await fetch(goalCardFb);
-                if (preRes.ok) {
-                  const b = await preRes.blob();
-                  if (b.size < 60000) {
-                    await new Promise((r) => setTimeout(r, 2000));
-                    await fetch(goalCardFb);
-                  }
-                }
-              } catch (preErr: any) {
-                console.warn('[Live Poll] Pre-warm graphic warning:', preErr.message);
-              }
+              // Pre-warm both goal cards so thum.io finishes rendering before posters download
+              await Promise.allSettled([
+                prewarmGraphicUrl(goalCardFb),
+                prewarmGraphicUrl(goalCardWa),
+              ]);
 
               // 1. Post to Inkhel Xtra Facebook Page with HD Goal Graphic!
               if (env.FB_PAGE_ID && env.FB_PAGE_ACCESS_TOKEN) {
@@ -1640,8 +1646,8 @@ async function handlePoll(context: EventContext<Env, any, any>) {
 
           // Pre-warm card images so thum.io renders and caches them immediately before posters download
           await Promise.allSettled([
-            fbImage ? fetch(fbImage).then((r) => r.blob()).catch(() => {}) : Promise.resolve(),
-            waImage ? fetch(waImage).then((r) => r.blob()).catch(() => {}) : Promise.resolve(),
+            prewarmGraphicUrl(fbImage),
+            prewarmGraphicUrl(waImage),
           ]);
 
           if (env.FB_PAGE_ID && env.FB_PAGE_ACCESS_TOKEN) {
@@ -2032,8 +2038,8 @@ async function handlePoll(context: EventContext<Env, any, any>) {
 
           // Pre-warm card images so thum.io renders and caches them immediately before posters download
           await Promise.allSettled([
-            fbImage ? fetch(fbImage).then((r) => r.blob()).catch(() => {}) : Promise.resolve(),
-            waImage ? fetch(waImage).then((r) => r.blob()).catch(() => {}) : Promise.resolve(),
+            prewarmGraphicUrl(fbImage),
+            prewarmGraphicUrl(waImage),
           ]);
 
           if (env.FB_PAGE_ID && env.FB_PAGE_ACCESS_TOKEN) {

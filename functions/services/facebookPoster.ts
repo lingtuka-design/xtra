@@ -78,12 +78,8 @@ export class FacebookPoster {
         } else if (photoUrl.startsWith('http')) {
           // Dynamic screenshot / graphic (e.g. microlink.io, image.thum.io or card endpoint)
           const isDynamicGraphic = photoUrl.includes('microlink.io') || photoUrl.includes('image.thum.io') || photoUrl.includes('/api/live/card');
-          const isLineupCard = photoUrl.includes('type=lineup') || photoUrl.includes('status=LINEUP');
-          const isGoalCard = photoUrl.includes('type=goal') || photoUrl.includes('status=GOAL');
-          // For Goal cards: blank canvas is ~5KB, full graphic is >300KB (threshold: 60KB).
-          // For Lineup cards: legitimate card design is clean white with text columns (size 65KB-105KB, threshold: 30KB).
-          // For Score / Result cards: typical size is 180KB-320KB, blank canvas is ~5KB (threshold: 40KB).
-          const minSizeRequired = isGoalCard ? 60000 : (isLineupCard ? 30000 : 40000);
+          // Royal Blue SVG/vector cards are typically 45KB-110KB; blank/error payloads are <15KB.
+          const minSizeRequired = 25000;
           let directBlob: Blob | null = null;
 
           if (isDynamicGraphic) {
@@ -92,7 +88,7 @@ export class FacebookPoster {
               if (imgRes.ok) {
                 let blob = await imgRes.blob();
                 let attempts = 0;
-                while (blob.size < minSizeRequired && attempts < 5) {
+                while (blob.size < minSizeRequired && attempts < 4) {
                   attempts++;
                   await new Promise((r) => setTimeout(r, 2000));
                   try {
@@ -108,7 +104,7 @@ export class FacebookPoster {
                     }
                   } catch {}
                 }
-                if (blob.size >= minSizeRequired) {
+                if (blob.size >= 15000 && blob.type.startsWith('image/')) {
                   directBlob = blob;
                 }
               }
