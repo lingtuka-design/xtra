@@ -178,7 +178,16 @@ export const FixturesMakerPanel: React.FC<FixturesMakerPanelProps> = ({ onSwitch
     return `${y}${m}${day}`;
   }, []);
 
-  const [selectedDates, setSelectedDates] = useState<string[]>([todayStr, tomorrowStr]);
+  const dayAfterStr = useMemo(() => {
+    const d = new Date();
+    d.setDate(d.getDate() + 2);
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}${m}${day}`;
+  }, []);
+
+  const [selectedDates, setSelectedDates] = useState<string[]>([todayStr, tomorrowStr, dayAfterStr]);
   const [customDateInput, setCustomDateInput] = useState<string>('');
 
   // Fixtures list state
@@ -195,6 +204,7 @@ export const FixturesMakerPanel: React.FC<FixturesMakerPanelProps> = ({ onSwitch
   const cardRef = useRef<HTMLDivElement>(null);
   const previewContainerRef = useRef<HTMLDivElement>(null);
   const [previewScale, setPreviewScale] = useState<number>(1);
+  const [cardHeight, setCardHeight] = useState<number>(920);
   const [isDownloading, setIsDownloading] = useState<boolean>(false);
   const [actionNotice, setActionNotice] = useState<string | null>(null);
 
@@ -211,18 +221,27 @@ export const FixturesMakerPanel: React.FC<FixturesMakerPanelProps> = ({ onSwitch
     return `/api/proxy-image?url=${encodeURIComponent(url)}`;
   };
 
-  // Resize observer to keep 819px preview scaled to fit container nicely
+  // Resize observer to keep 819px preview scaled to fit container nicely without dead space below
   useEffect(() => {
     const updateScale = () => {
       if (previewContainerRef.current) {
         const containerWidth = previewContainerRef.current.clientWidth;
         setPreviewScale(Math.min(1, containerWidth / 819));
       }
+      if (cardRef.current) {
+        setCardHeight(cardRef.current.offsetHeight);
+      }
     };
     updateScale();
+    const ro = new ResizeObserver(updateScale);
+    if (cardRef.current) ro.observe(cardRef.current);
+    if (previewContainerRef.current) ro.observe(previewContainerRef.current);
     window.addEventListener('resize', updateScale);
-    return () => window.removeEventListener('resize', updateScale);
-  }, []);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener('resize', updateScale);
+    };
+  }, [fixtures, cardAspect]);
 
   // Format YYYYMMDD to human readable (e.g. 20261024 -> Oct 24)
   const formatIsoDateLabel = (dateStr: string) => {
@@ -932,9 +951,9 @@ export const FixturesMakerPanel: React.FC<FixturesMakerPanelProps> = ({ onSwitch
             {/* Responsive Scale Container */}
             <div
               ref={previewContainerRef}
-              className="w-full overflow-hidden rounded-xl bg-stone-950 shadow-inner flex justify-center items-start border border-stone-800"
+              className="w-full overflow-hidden rounded-xl bg-stone-100 flex justify-center items-start border border-stone-200"
               style={{
-                minHeight: '480px',
+                height: `${Math.ceil(cardHeight * previewScale)}px`,
               }}
             >
               <div
@@ -942,6 +961,7 @@ export const FixturesMakerPanel: React.FC<FixturesMakerPanelProps> = ({ onSwitch
                   transform: `scale(${previewScale})`,
                   transformOrigin: 'top center',
                   width: '819px',
+                  flexShrink: 0,
                 }}
               >
                 {/* Real 819px Canvas Element rendered for html-to-image */}
