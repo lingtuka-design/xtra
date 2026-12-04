@@ -357,8 +357,8 @@ export default function App() {
       <div className="flex-1 max-w-5xl w-full mx-auto px-2 sm:px-4 py-4 sm:py-6">
         {/* Main Column */}
         <main className={`flex-1 min-w-0 w-full mx-auto ${activeTab === 'graphic' ? 'max-w-5xl' : 'max-w-2xl'}`}>
-          {/* Top Primary Tabs */}
-          <div className="flex items-center gap-1.5 p-1 bg-[#EFECE6] border border-stone-300/80 rounded-2xl mb-3.5 text-xs font-bold uppercase tracking-wide overflow-x-auto no-scrollbar">
+          {/* Top Primary Tabs (sticky below header on desktop, normal scroll on mobile) */}
+          <div className="flex items-center gap-1.5 p-1 bg-[#EFECE6]/95 backdrop-blur-md border border-stone-300/80 rounded-2xl mb-3.5 text-xs font-bold uppercase tracking-wide overflow-x-auto no-scrollbar md:sticky md:top-[72px] md:z-20 md:shadow-sm">
             {/* 1. CREATE POST */}
             <button
               onClick={() => setActiveTab('create')}
