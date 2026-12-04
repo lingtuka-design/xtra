@@ -1088,11 +1088,9 @@ async function handlePoll(context: EventContext<Env, any, any>) {
                 leagueName
               );
 
-              // Pre-warm both goal cards so thum.io finishes rendering before posters download
-              await Promise.allSettled([
-                prewarmGraphicUrl(goalCardFb),
-                prewarmGraphicUrl(goalCardWa),
-              ]);
+              // Pre-warm goal cards sequentially so thum.io doesn't throttle concurrent cold renders
+              await prewarmGraphicUrl(goalCardFb);
+              await prewarmGraphicUrl(goalCardWa);
 
               // 1. Post to Inkhel Xtra Facebook Page with HD Goal Graphic!
               if (env.FB_PAGE_ID && env.FB_PAGE_ACCESS_TOKEN) {
@@ -1644,11 +1642,9 @@ async function handlePoll(context: EventContext<Env, any, any>) {
                   bgImage: isGraphicMode ? undefined : htPhotoToUse,
                 });
 
-          // Pre-warm card images so thum.io renders and caches them immediately before posters download
-          await Promise.allSettled([
-            prewarmGraphicUrl(fbImage),
-            prewarmGraphicUrl(waImage),
-          ]);
+          // Pre-warm card images sequentially so thum.io doesn't throttle concurrent cold renders
+          await prewarmGraphicUrl(fbImage);
+          await prewarmGraphicUrl(waImage);
 
           if (env.FB_PAGE_ID && env.FB_PAGE_ACCESS_TOKEN) {
             try {
@@ -2036,11 +2032,9 @@ async function handlePoll(context: EventContext<Env, any, any>) {
                   bgImage: isGraphicMode ? undefined : chosenPhoto,
                 });
 
-          // Pre-warm card images so thum.io renders and caches them immediately before posters download
-          await Promise.allSettled([
-            prewarmGraphicUrl(fbImage),
-            prewarmGraphicUrl(waImage),
-          ]);
+          // Pre-warm card images sequentially so thum.io doesn't throttle concurrent cold renders
+          await prewarmGraphicUrl(fbImage);
+          await prewarmGraphicUrl(waImage);
 
           if (env.FB_PAGE_ID && env.FB_PAGE_ACCESS_TOKEN) {
             try {

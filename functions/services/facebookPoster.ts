@@ -84,15 +84,19 @@ export class FacebookPoster {
 
           if (isDynamicGraphic) {
             try {
-              let imgRes = await fetch(photoUrl);
+              let fetchTarget = photoUrl;
+              let imgRes = await fetch(fetchTarget);
               if (imgRes.ok) {
                 let blob = await imgRes.blob();
                 let attempts = 0;
                 while (blob.size < minSizeRequired && attempts < 4) {
                   attempts++;
                   await new Promise((r) => setTimeout(r, 2000));
+                  // Cache-bust on retry if thum.io cached a tiny blank white frame
+                  const sep = photoUrl.includes('?') ? '&' : '?';
+                  fetchTarget = `${photoUrl}${sep}r=${attempts}_${Date.now()}`;
                   try {
-                    imgRes = await fetch(photoUrl);
+                    imgRes = await fetch(fetchTarget);
                     if (imgRes.ok) {
                       const nextBlob = await imgRes.blob();
                       if (nextBlob.size >= minSizeRequired) {
