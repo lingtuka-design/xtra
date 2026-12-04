@@ -6,8 +6,33 @@ import { SOCCER_BALL_SVG } from './soccer-ball-svg';
 import { resolveTeamLogo } from '../../services/clubCrests';
 import { resolveLeagueLogo } from '../../services/leagueLogos';
 import { ANTON_WOFF2_B64 } from './anton-font-b64';
+import { INKHEL_XTRA_GOAL_B64, INKHEL_WA_GOAL_B64 } from './brand-logos-b64';
 
-const antonFontCss = `@font-face { font-family: 'Anton'; font-style: normal; font-weight: 400; font-display: block; src: url('${ANTON_WOFF2_B64}') format('woff2'); }`;
+const antonFontCss = `@font-face { font-family: 'Anton'; font-style: normal; font-weight: 400; font-display: swap; src: url('${ANTON_WOFF2_B64}') format('woff2'); }`;
+
+async function inlineImageUrl(rawUrl: string): Promise<string> {
+  if (!rawUrl || rawUrl.startsWith('data:')) return rawUrl;
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 2200);
+    const res = await fetch(rawUrl, { signal: controller.signal });
+    clearTimeout(timer);
+    if (!res.ok) return rawUrl;
+    const ct = res.headers.get('content-type') || 'image/png';
+    if (!ct.startsWith('image/')) return rawUrl;
+    const buf = await res.arrayBuffer();
+    if (buf.byteLength === 0 || buf.byteLength > 500_000) return rawUrl;
+    const bytes = new Uint8Array(buf);
+    let binary = '';
+    const chunkSize = 0x8000;
+    for (let i = 0; i < bytes.length; i += chunkSize) {
+      binary += String.fromCharCode(...bytes.subarray(i, i + chunkSize));
+    }
+    return `data:${ct.split(';')[0]};base64,${btoa(binary)}`;
+  } catch {
+    return rawUrl;
+  }
+}
 
 const SURNAME_PREFIXES = new Set([
   'van', 'von', 'de', 'del', 'della', 'di', 'da', 'do', 'dos', 'das',
@@ -43,14 +68,20 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
 
   const home = url.searchParams.get('home') || 'Home Team';
   const away = url.searchParams.get('away') || 'Away Team';
-  const homeLogo = resolveTeamLogo(home, url.searchParams.get('homeLogo') || '');
-  const awayLogo = resolveTeamLogo(away, url.searchParams.get('awayLogo') || '');
+  const rawHomeLogo = resolveTeamLogo(home, url.searchParams.get('homeLogo') || '');
+  const rawAwayLogo = resolveTeamLogo(away, url.searchParams.get('awayLogo') || '');
   let league = (url.searchParams.get('league') || 'PREMIER LEAGUE').trim();
   if (/indian\s+super\s+league/i.test(league) || league.toUpperCase() === 'ISL') {
     league = 'ISL';
   } else if (/i-league|indian\s+football\s+league/i.test(league) || league.toUpperCase() === 'IL' || league.toUpperCase() === 'IFL') {
     league = 'INDIAN FOOTBALL LEAGUE';
   }
+  const rawLeagueLogoUrl = resolveLeagueLogo(league);
+  const [homeLogo, awayLogo, leagueLogoUrl] = await Promise.all([
+    inlineImageUrl(rawHomeLogo),
+    inlineImageUrl(rawAwayLogo),
+    inlineImageUrl(rawLeagueLogoUrl),
+  ]);
   const bgImage = url.searchParams.get('bgImage') || '';
   const channel = (url.searchParams.get('channel') || 'fb').toLowerCase();
   const isFb = channel === 'fb' || channel === 'facebook' || channel === 'xtra';
@@ -60,8 +91,8 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
   const waPillCss = '';
 
   const brandFooterHtml = isFb
-    ? `<div class="footer-brand"><img src="https://xtra-byd.pages.dev/logos/inkhel-xtra-goal.png" alt="Inkhel Xtra" /></div>`
-    : `<div class="footer-brand"><img src="https://xtra-byd.pages.dev/logos/inkhel-wa-goal.png?v=3" alt="Inkhel" /></div>`;
+    ? `<div class="footer-brand"><img src="${INKHEL_XTRA_GOAL_B64}" alt="Inkhel Xtra" /></div>`
+    : `<div class="footer-brand"><img src="${INKHEL_WA_GOAL_B64}" alt="Inkhel" /></div>`;
 
   // EXACT MINIMAL NO GOAL CARD (VAR Disallowed - Red #A80A24)
   if (isNoGoal) {
@@ -385,7 +416,6 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
     const homeScore = url.searchParams.get('homeScore') || '0';
     const awayScore = url.searchParams.get('awayScore') || '0';
     const potmRaw = (url.searchParams.get('potm') || '').trim();
-    const leagueLogoUrl = resolveLeagueLogo(league);
 
     const parseRatingItems = (raw: string): { name: string; rating: string }[] => {
       if (!raw || !raw.trim()) return [];
@@ -795,7 +825,6 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
     const statsShortLabel = isHtStats ? 'Half Time Stats' : 'Full Time Stats';
     const homeScore = url.searchParams.get('homeScore') || '0';
     const awayScore = url.searchParams.get('awayScore') || '0';
-    const leagueLogoUrl = resolveLeagueLogo(league);
 
     const homePossession = url.searchParams.get('homePossession') || '50%';
     const awayPossession = url.searchParams.get('awayPossession') || '50%';
@@ -1182,7 +1211,6 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
     let matchTime = url.searchParams.get('matchTime') || url.searchParams.get('time') || '06:00 PM';
     matchTime = matchTime.replace(/\s*IST\s*/gi, '').trim();
     const venue = (url.searchParams.get('venue') || url.searchParams.get('stadium') || '').trim();
-    const leagueLogoUrl = resolveLeagueLogo(league);
 
     const homeXI = rawHomeXI.map(shortenPlayerName);
     const awayXI = rawAwayXI.map(shortenPlayerName);
@@ -1560,7 +1588,6 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
       ''
     );
 
-    const leagueLogoUrl = resolveLeagueLogo(league);
     const hasEvents =
       homeScorersList.length > 0 ||
       awayScorersList.length > 0 ||
