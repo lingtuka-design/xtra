@@ -686,7 +686,7 @@ function buildCardImageUrl(options: {
   }
 
   const cardEndpoint = `https://xtra-byd.pages.dev/api/live/card?${q.toString()}`;
-  return `https://image.thum.io/get/width/1024/crop/1024/viewportWidth/1024/viewportHeight/1024/noanimate/${cardEndpoint}`;
+  return `https://image.thum.io/get/width/1024/crop/1024/viewportWidth/1024/viewportHeight/1024/wait/1/noanimate/${cardEndpoint}`;
 }
 
 async function prewarmGraphicUrl(url: string | undefined): Promise<void> {
