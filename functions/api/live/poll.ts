@@ -596,14 +596,14 @@ ${playerLine}🏆 *${leagueName}*
 
 // Helper to generate Square 1:1 Match Scorecard Graphic using user's custom design
 function buildCardImageUrl(options: {
-  type?: 'lineup' | 'score' | 'goal' | 'no_goal' | 'ratings' | 'stats';
+  type?: 'lineup' | 'score' | 'goal' | 'no_goal' | 'red_card' | 'ratings' | 'stats';
   home: string;
   away: string;
   homeScore?: string;
   awayScore?: string;
   homeLogo?: string;
   awayLogo?: string;
-  status: 'HT' | 'FT' | 'LINEUP' | 'GOAL' | 'RATINGS' | 'STATS' | string;
+  status: 'HT' | 'FT' | 'LINEUP' | 'GOAL' | 'RED_CARD' | 'RATINGS' | 'STATS' | string;
   scorer?: string;
   minute?: string;
   leagueName: string;
@@ -1401,9 +1401,42 @@ async function handlePoll(context: EventContext<Env, any, any>) {
                 leagueName
               );
 
+              const redCardFb = buildCardImageUrl({
+                type: 'red_card',
+                home: match.home_team,
+                away: match.away_team,
+                homeScore: summary.score.home,
+                awayScore: summary.score.away,
+                homeLogo: match.home_logo,
+                awayLogo: match.away_logo,
+                status: 'RED_CARD',
+                scorer: ev.athleteName || 'RED CARD',
+                minute: ev.minute ? String(ev.minute) : '',
+                leagueName,
+                channel: 'fb',
+              });
+
+              const redCardWa = buildCardImageUrl({
+                type: 'red_card',
+                home: match.home_team,
+                away: match.away_team,
+                homeScore: summary.score.home,
+                awayScore: summary.score.away,
+                homeLogo: match.home_logo,
+                awayLogo: match.away_logo,
+                status: 'RED_CARD',
+                scorer: ev.athleteName || 'RED CARD',
+                minute: ev.minute ? String(ev.minute) : '',
+                leagueName,
+                channel: 'wa',
+              });
+
+              await prewarmGraphicUrl(redCardFb);
+              await prewarmGraphicUrl(redCardWa);
+
               if (env.FB_PAGE_ID && env.FB_PAGE_ACCESS_TOKEN) {
                 try {
-                  await facebookPoster.postNews(fbRed, undefined, env.FB_PAGE_ID, env.FB_PAGE_ACCESS_TOKEN);
+                  await facebookPoster.postNews(fbRed, redCardFb, env.FB_PAGE_ID, env.FB_PAGE_ACCESS_TOKEN);
                 } catch (fbErr: any) {
                   console.error('FB Red Card Alert error:', fbErr.message);
                 }
@@ -1412,7 +1445,7 @@ async function handlePoll(context: EventContext<Env, any, any>) {
               try {
                 await whatsappPoster.postNews(
                   waRed,
-                  undefined,
+                  redCardWa,
                   env.WHATSAPP_API_TOKEN,
                   env.WHATSAPP_CHANNEL_ID,
                   env.WHATSAPP_API_URL
@@ -1424,7 +1457,7 @@ async function handlePoll(context: EventContext<Env, any, any>) {
               try {
                 await telegramPoster.postNews(
                   toTelegramCaption(waRed),
-                  undefined,
+                  redCardWa,
                   env.TELEGRAM_BOT_TOKEN,
                   env.TELEGRAM_CHANNEL_ID
                 );

@@ -64,6 +64,7 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
   const isStats = type === 'stats' || rawStatus === 'STATS' || rawStatus.includes('STAT');
   const isLineup = type === 'lineup' || rawStatus === 'LINEUP' || rawStatus === 'XI' || rawStatus.includes('STARTING');
   const isGoal = type === 'goal' || rawStatus === 'GOAL';
+  const isRedCard = type === 'red_card' || rawStatus === 'RED_CARD' || rawStatus === 'RED CARD';
   const isNoGoal = type === 'no_goal' || rawStatus === 'NO_GOAL' || rawStatus === 'NO GOAL' || type === 'disallowed';
 
   const home = url.searchParams.get('home') || 'Home Team';
@@ -196,11 +197,12 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
     });
   }
 
-  // NEW GOAL CARD DESIGN (Royal Blue + Auto-Expanding Red Scorer Bar + Scoreboard + Inkhel Xtra)
-  if (isGoal) {
+  // NEW GOAL & RED CARD DESIGN (Royal Blue + Auto-Expanding Red Bar + Scoreboard + Inkhel Xtra)
+  if (isGoal || isRedCard) {
     const homeScore = url.searchParams.get('homeScore') || '0';
     const awayScore = url.searchParams.get('awayScore') || '0';
-    const scorerText = (scorer || 'GOAL').toUpperCase();
+    const fallbackWord = isRedCard ? 'RED CARD' : 'GOAL';
+    const scorerText = (scorer || fallbackWord).toUpperCase();
     const minuteText = minute ? (minute.includes("'") ? minute : `${minute}'`) : '';
     const scorerFontSize = scorerText.length > 20 ? 44 : scorerText.length > 15 ? 52 : 62;
 
@@ -208,7 +210,7 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <title>${home} vs ${away} - GOAL</title>
+  <title>${home} vs ${away} - ${fallbackWord}</title>
   <style>
     ${antonFontCss}
     * {
@@ -268,13 +270,27 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
     }
     .goal-word {
       font-family: 'Anton', Impact, "Arial Black", sans-serif;
-      font-size: 300px;
+      font-size: ${isRedCard ? '195px' : '300px'};
       line-height: 0.88;
       letter-spacing: 2px;
       color: #FFFFFF;
       text-transform: uppercase;
       text-align: center;
       margin-bottom: 34px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 24px;
+    }
+    .red-card-icon {
+      width: 76px;
+      height: 108px;
+      background-color: #F32729;
+      border: 4px solid #FFFFFF;
+      border-radius: 14px;
+      transform: rotate(-8deg);
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.35);
+      flex-shrink: 0;
     }
     .scorer-red-bar {
       display: inline-flex;
@@ -373,7 +389,7 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
     </div>
 
     <div class="center-stack">
-      <div class="goal-word">GOAL</div>
+      <div class="goal-word">${isRedCard ? '<span class="red-card-icon"></span><span>RED CARD</span>' : 'GOAL'}</div>
 
       ${(scorer || minute) ? `
       <div class="scorer-red-bar">
