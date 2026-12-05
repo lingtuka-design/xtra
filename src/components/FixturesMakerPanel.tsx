@@ -21,7 +21,7 @@ import { toPng } from 'html-to-image';
 
 interface FixturesMakerPanelProps {
   onPostCreated?: (silent?: boolean) => Promise<void>;
-  onSwitchMode?: (mode: 'stats' | 'fixtures' | 'table') => void;
+  onSwitchMode?: (mode: 'stats' | 'fixtures' | 'table' | 'players') => void;
 }
 
 export interface FixtureMatch {
@@ -518,7 +518,7 @@ export const FixturesMakerPanel: React.FC<FixturesMakerPanelProps> = ({ onSwitch
             <select
               value="fixtures"
               onChange={(e) => {
-                const val = e.target.value as 'stats' | 'fixtures' | 'table';
+                const val = e.target.value as 'stats' | 'fixtures' | 'table' | 'players';
                 if (onSwitchMode) onSwitchMode(val);
               }}
               className="bg-[#EFECE6] border border-stone-300 font-bold text-xs py-1.5 pl-3 pr-8 rounded-xl text-stone-800 cursor-pointer focus:outline-none focus:ring-2 focus:ring-amber-500"
@@ -526,6 +526,7 @@ export const FixturesMakerPanel: React.FC<FixturesMakerPanelProps> = ({ onSwitch
               <option value="stats">📊 Stats Card</option>
               <option value="fixtures">📅 Fixtures</option>
               <option value="table">🏆 League Table</option>
+              <option value="players">🏅 Player Stats</option>
             </select>
           </div>
 
@@ -561,6 +562,16 @@ export const FixturesMakerPanel: React.FC<FixturesMakerPanelProps> = ({ onSwitch
             >
               <TableIcon className="w-3.5 h-3.5 text-stone-500" />
               <span>League Table</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                if (onSwitchMode) onSwitchMode('players');
+              }}
+              className="px-3.5 py-1.5 rounded-lg text-xs font-extrabold uppercase tracking-wide transition-all flex items-center gap-1.5 text-stone-600 hover:text-stone-900"
+            >
+              <span>Player Stats</span>
             </button>
           </div>
         </div>
