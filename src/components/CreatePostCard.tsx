@@ -277,7 +277,7 @@ export const CreatePostCard: React.FC<CreatePostCardProps> = ({
     }
   };
 
-  // Publish Immediately (either to FB Only, Both FB & WhatsApp & Telegram (X/W/T), or QUAD)
+  // Publish Immediately (either to FB Only, X/W/T/I, or QUAD)
   const handlePublishNow = async (target: 'both' | 'fb_only' | 'quad') => {
     if (!mizoCaption.trim()) {
       setErrorMessage('Facebook Caption (Mizo) hi chhut luh ngei ngei tur a ni.');
@@ -290,6 +290,7 @@ export const CreatePostCard: React.FC<CreatePostCardProps> = ({
     const skipWhatsApp = target === 'fb_only';
     const skipTelegram = target === 'fb_only';
     const publishMainFb = target === 'quad';
+    const publishInstagram = target === 'both';
 
     try {
       const res = await fetch('/api/posts', {
@@ -304,6 +305,7 @@ export const CreatePostCard: React.FC<CreatePostCardProps> = ({
           skip_whatsapp: skipWhatsApp,
           skip_telegram: skipTelegram,
           publish_main_fb: publishMainFb,
+          publish_instagram: publishInstagram,
         }),
       });
 
@@ -313,7 +315,7 @@ export const CreatePostCard: React.FC<CreatePostCardProps> = ({
       }
 
       onPostCreated(data.post);
-      let successMsg = '🎉 X/W/T: Facebook Page, WhatsApp Channel, leh Telegram Channel-ah hlawhtling takin a in-post fel e!';
+      let successMsg = '🎉 X/W/T/I: Facebook Page, WhatsApp, Telegram, leh Instagram-ah hlawhtling takin a in-post fel e!';
       if (target === 'fb_only') {
         successMsg = '🎉 Xtra Facebook Page-ah chiah hlawhtling takin a in-post fel e!';
       } else if (target === 'quad') {
@@ -574,13 +576,13 @@ export const CreatePostCard: React.FC<CreatePostCardProps> = ({
             )}
           </button>
 
-          {/* Post to Xtra FB, WhatsApp & Telegram (X/W/T) */}
+          {/* Post to Xtra FB, WhatsApp, Telegram & Instagram (X/W/T/I) */}
           <button
             type="button"
             onClick={() => handlePublishNow('both')}
             disabled={publishingTarget !== null || isQueueing || !mizoCaption.trim()}
             className="inline-flex items-center justify-center gap-1.5 px-2 sm:px-3.5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold transition-all disabled:opacity-40 shadow-xs whitespace-nowrap min-w-0"
-            title="Facebook Page, WhatsApp Channel, leh Telegram Channel-a post rualna"
+            title="Facebook Page, WhatsApp, Telegram, leh Instagram-a post rualna"
           >
             {publishingTarget === 'both' ? (
               <>
@@ -588,7 +590,7 @@ export const CreatePostCard: React.FC<CreatePostCardProps> = ({
                 <span className="truncate text-[11px] sm:text-sm">Posting...</span>
               </>
             ) : (
-              <span className="truncate">X/W/T</span>
+              <span className="truncate">X/W/T/I</span>
             )}
           </button>
         </div>

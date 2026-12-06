@@ -5,6 +5,7 @@ import { clubPhotoService } from '../../services/clubPhotoService';
 import { facebookPoster } from '../../services/facebookPoster';
 import { whatsappPoster } from '../../services/whatsappPoster';
 import { telegramPoster } from '../../services/telegramPoster';
+import { instagramPoster } from '../../services/instagramPoster';
 import { resolveTeamLogo } from '../../services/clubCrests';
 
 // Helper to convert WhatsApp formatted footer to Telegram
@@ -1713,6 +1714,14 @@ async function handlePoll(context: EventContext<Env, any, any>) {
             console.error('Telegram HT Stats error:', tgErr.message);
           }
 
+          if (fbImage) {
+            try {
+              await instagramPoster.postNews(fbHT, fbImage, env);
+            } catch (igErr: any) {
+              console.error('Instagram HT error:', igErr.message);
+            }
+          }
+
           totalPosted++;
           logDetails.push(`Half Time stats posted: ${match.home_team} vs ${match.away_team}`);
         }
@@ -1817,6 +1826,14 @@ async function handlePoll(context: EventContext<Env, any, any>) {
                   );
                 } catch (tgErr: any) {
                   console.error('Telegram HT Stats graphic error:', tgErr.message);
+                }
+
+                if (fbHtStatsPhoto) {
+                  try {
+                    await instagramPoster.postNews(fbHtStats, fbHtStatsPhoto, env);
+                  } catch (igErr: any) {
+                    console.error('Instagram HT Stats graphic error:', igErr.message);
+                  }
                 }
 
                 totalPosted++;
@@ -2101,6 +2118,14 @@ async function handlePoll(context: EventContext<Env, any, any>) {
             );
           } catch (tgErr: any) {
             console.error('Telegram FT Stats error:', tgErr.message);
+          }
+
+          if (fbImage) {
+            try {
+              await instagramPoster.postNews(fbFT, fbImage, env);
+            } catch (igErr: any) {
+              console.error('Instagram FT error:', igErr.message);
+            }
           }
 
           totalPosted++;
@@ -2412,6 +2437,14 @@ ${winnerTeam}-te chuan penalty shootout-ah ${winnerPens}-${loserPens} in hnehna 
                   );
                 } catch (tgErr: any) {
                   console.error('Telegram Stats error:', tgErr.message);
+                }
+
+                if (fbStatsPhoto) {
+                  try {
+                    await instagramPoster.postNews(fbStats, fbStatsPhoto, env);
+                  } catch (igErr: any) {
+                    console.error('Instagram FT Stats error:', igErr.message);
+                  }
                 }
 
                 totalPosted++;

@@ -2,6 +2,7 @@ import { Env, PostRecord } from '../types';
 import { facebookPoster } from '../services/facebookPoster';
 import { whatsappPoster } from '../services/whatsappPoster';
 import { telegramPoster } from '../services/telegramPoster';
+import { instagramPoster } from '../services/instagramPoster';
 import { applyDestinationHashtag } from '../services/hashtagHelper';
 import { reorderQueue } from '../services/queueService';
 
@@ -115,6 +116,8 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
       publish_now?: boolean;
       skip_whatsapp?: boolean;
       skip_telegram?: boolean;
+      publish_main_fb?: boolean;
+      publish_instagram?: boolean;
     };
 
     if (!body.mizo_translation || !body.mizo_translation.trim()) {
@@ -247,6 +250,21 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
             } catch (mainFbErr: any) {
               console.error('Main FB broadcast failed:', mainFbErr.message);
             }
+          }
+        }
+
+        // Also broadcast to Instagram if requested (X/W/T/I) and photo is present
+        if (body.publish_instagram === true && photoUrl) {
+          try {
+            console.log('Broadcasting manual post to Instagram...');
+            const igRes = await instagramPoster.postNews(
+              publishMainFb ? mizoCaption : applyDestinationHashtag(mizoCaption, 'fb_xtra', originalText),
+              photoUrl,
+              env
+            );
+            console.log('Instagram broadcast result:', igRes);
+          } catch (igErr: any) {
+            console.error('Instagram broadcast failed:', igErr.message);
           }
         }
       } else {

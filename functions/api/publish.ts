@@ -3,6 +3,7 @@ import { facebookPoster } from '../services/facebookPoster';
 import { whatsappPoster } from '../services/whatsappPoster';
 import { telegramPoster } from '../services/telegramPoster';
 import { twitterPoster } from '../services/twitterPoster';
+import { instagramPoster } from '../services/instagramPoster';
 import { applyDestinationHashtag } from '../services/hashtagHelper';
 import { reorderQueue } from '../services/queueService';
 
@@ -171,10 +172,29 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
       }
     }
 
+    // Publish to Instagram if requested (Scheduled / X/W/T/I)
+    let igNotice = '';
+    if ((body as any).publish_instagram === true && post.primary_image_url) {
+      try {
+        const igRes = await instagramPoster.postNews(
+          publishToMainFb ? post.mizo_translation : applyDestinationHashtag(post.mizo_translation, 'fb_xtra', post.original_text || post.tweet_url),
+          post.primary_image_url,
+          env
+        );
+        if (igRes.success) {
+          igNotice = ' & Instagram';
+        } else {
+          console.warn('Instagram publish skipped/failed:', igRes.error);
+        }
+      } catch (igErr: any) {
+        console.warn('Instagram publish error:', igErr.message);
+      }
+    }
+
     return Response.json({
       success: true,
       postId: fbResult.postId,
-      message: `Successfully published to Facebook Page${mainFbNotice}${waNotice}${tgNotice}${xNotice}!`,
+      message: `Successfully published to Facebook Page${mainFbNotice}${waNotice}${tgNotice}${xNotice}${igNotice}!`,
     });
   } catch (err: any) {
     return Response.json(

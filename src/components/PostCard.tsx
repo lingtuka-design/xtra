@@ -80,7 +80,7 @@ export const PostCard: React.FC<PostCardProps> = ({
 
   // Queue and publishing states
   const [isQueueing, setIsQueueing] = useState(false);
-  const [publishingTarget, setPublishingTarget] = useState<'both' | 'fb_only' | 'quad' | null>(null);
+  const [publishingTarget, setPublishingTarget] = useState<'both' | 'both_ig' | 'fb_only' | 'quad' | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
 
@@ -209,14 +209,15 @@ export const PostCard: React.FC<PostCardProps> = ({
     }
   };
 
-  // 1-Click Instant Post (either to FB Only, Both FB & WhatsApp & Telegram (X/W/T), or QUAD)
-  const handlePublishNow = async (target: 'both' | 'fb_only' | 'quad' = 'both') => {
+  // 1-Click Instant Post (either to FB Only, FB+WA+TG, FB+WA+TG+IG (X/W/T/I), or QUAD)
+  const handlePublishNow = async (target: 'both' | 'both_ig' | 'fb_only' | 'quad' = 'both') => {
     setPublishingTarget(target);
     setActionError(null);
 
     const skipWhatsApp = target === 'fb_only';
     const skipTelegram = target === 'fb_only';
     const publishMainFb = target === 'quad';
+    const publishInstagram = target === 'both_ig';
 
     try {
       const res = await fetch('/api/publish', {
@@ -227,6 +228,7 @@ export const PostCard: React.FC<PostCardProps> = ({
           skip_whatsapp: skipWhatsApp,
           skip_telegram: skipTelegram,
           publish_main_fb: publishMainFb,
+          publish_instagram: publishInstagram,
         }),
       });
 
@@ -577,6 +579,18 @@ export const PostCard: React.FC<PostCardProps> = ({
                   </button>
 
                   <button
+                    onClick={() => handlePublishNow('both_ig')}
+                    disabled={publishingTarget !== null}
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-pink-600 hover:bg-pink-700 text-white font-semibold text-xs shadow-xs transition-all disabled:opacity-50"
+                    title="Facebook, WhatsApp, Telegram & Instagram-a post rualna"
+                  >
+                    {publishingTarget === 'both_ig' && (
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    )}
+                    <span>{publishingTarget === 'both_ig' ? 'Posting...' : 'Post + IG'}</span>
+                  </button>
+
+                  <button
                     onClick={() => handleToggleQueue('none')}
                     disabled={isQueueing}
                     className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-medium transition-colors"
@@ -634,17 +648,17 @@ export const PostCard: React.FC<PostCardProps> = ({
                     <span>Xtra FB</span>
                   </button>
 
-                  {/* Post to Xtra FB, WhatsApp & Telegram (X/W/T) */}
+                  {/* Post to Xtra FB, WhatsApp, Telegram & Instagram (X/W/T/I) */}
                   <button
-                    onClick={() => handlePublishNow('both')}
+                    onClick={() => handlePublishNow('both_ig')}
                     disabled={publishingTarget !== null}
                     className="inline-flex items-center justify-center gap-1 px-2 sm:px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs shadow-xs transition-all disabled:opacity-50 whitespace-nowrap min-w-0"
-                    title="Facebook Page, WhatsApp Channel, leh Telegram Channel-a post rualna"
+                    title="Facebook Page, WhatsApp, Telegram, leh Instagram-a post rualna"
                   >
-                    {publishingTarget === 'both' && (
+                    {publishingTarget === 'both_ig' && (
                       <Loader2 className="w-3.5 h-3.5 animate-spin" />
                     )}
-                    <span>X/W/T</span>
+                    <span>X/W/T/I</span>
                   </button>
                 </div>
               )}
