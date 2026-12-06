@@ -248,6 +248,12 @@ export default function App() {
     return map;
   }, [queuedSortedList, lastPublished]);
 
+  const latestScheduledTime = useMemo(() => {
+    if (queuedSortedList.length === 0) return null;
+    const lastPost = queuedSortedList[queuedSortedList.length - 1];
+    return queueInfoMap.get(lastPost.id)?.scheduledTimeStr || null;
+  }, [queuedSortedList, queueInfoMap]);
+
   // Filter posts based on activeTab (Queue or Published)
   const filteredPosts = useMemo(() => {
     let list = posts.filter((post) => {
@@ -508,7 +514,13 @@ export default function App() {
                         </>
                       ) : (
                         <>
-                          <strong>Scheduled Queue:</strong> Minute 45 dan zelin Facebook & WhatsApp-ah a in-post ang (Active hours: 7:00 AM – 11:00 PM IST)
+                          <strong>Scheduled Queue:</strong> Minute 45 danah (Active hours: 7:00 AM – 11:00 PM IST)
+                        </>
+                      )}
+                      {latestScheduledTime && (
+                        <>
+                          {' · '}
+                          <strong>Latest scheduled:</strong> {latestScheduledTime} IST
                         </>
                       )}
                     </span>
