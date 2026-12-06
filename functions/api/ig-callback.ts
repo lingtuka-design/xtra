@@ -61,6 +61,9 @@ async function exchangeCodeForToken(env: Env, code: string, appSecret: string) {
 
   let finalToken = shortData.access_token as string;
   let expiresIn = 3600;
+  let userId = shortData.user_id ? String(shortData.user_id) : '';
+  let username = 'inkhelxtra';
+  let accountType = 'PROFESSIONAL';
 
   // 2. Exchange for 60-day long-lived token
   const longUrl = `https://graph.instagram.com/access_token?grant_type=ig_exchange_token&client_secret=${encodeURIComponent(appSecret.trim())}&access_token=${encodeURIComponent(finalToken)}`;
@@ -71,20 +74,28 @@ async function exchangeCodeForToken(env: Env, code: string, appSecret: string) {
     expiresIn = Number(longData.expires_in) || 5184000;
   }
 
-  // 3. Fetch IG user profile (user_id & username)
-  const meRes = await fetch(
-    `https://graph.instagram.com/v22.0/me?fields=user_id,username,account_type&access_token=${encodeURIComponent(finalToken)}`
-  );
-  const meData = (await meRes.json()) as any;
-  if (!meRes.ok || !meData?.user_id) {
-    throw new Error(`Profile lookup error: ${JSON.stringify(meData)}`);
+  // 3. Fetch IG user profile (user_id & username), falling back to shortData.user_id
+  try {
+    const meRes = await fetch(
+      `https://graph.instagram.com/v22.0/me?fields=id,user_id,username,account_type&access_token=${encodeURIComponent(finalToken)}`
+    );
+    const meData = (await meRes.json()) as any;
+    if (meRes.ok && (meData?.user_id || meData?.id)) {
+      userId = String(meData.user_id || meData.id);
+      if (meData.username) username = String(meData.username);
+      if (meData.account_type) accountType = String(meData.account_type);
+    }
+  } catch {}
+
+  if (!userId) {
+    throw new Error('Could not determine Instagram user_id from OAuth response.');
   }
 
   const expiresAt = new Date(Date.now() + expiresIn * 1000).toISOString();
   const payload = {
-    user_id: String(meData.user_id),
-    username: String(meData.username || ''),
-    account_type: String(meData.account_type || ''),
+    user_id: userId,
+    username,
+    account_type: accountType,
     access_token: finalToken,
     expires_at: expiresAt,
     updated_at: new Date().toISOString(),
