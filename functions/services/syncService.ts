@@ -2,6 +2,7 @@ import { Env, SyncResult } from '../types';
 import { facebookPoster } from './facebookPoster';
 import { whatsappPoster } from './whatsappPoster';
 import { telegramPoster } from './telegramPoster';
+import { instagramPoster } from './instagramPoster';
 import { breakingMonitorService } from './breakingMonitorService';
 import { applyDestinationHashtag } from './hashtagHelper';
 
@@ -164,6 +165,25 @@ export class SyncService {
               }
             } catch (tgErr: any) {
               console.warn('[Telegram Drip] Error in Telegram drip broadcast:', tgErr.message);
+            }
+
+            // Broadcast to Instagram simultaneously if an image is attached and caption fits within IG's 2200-char limit
+            if (nextQueued.primary_image_url && nextQueued.mizo_translation.trim().length <= 2200) {
+              try {
+                console.log(`[Instagram Drip] Auto-publishing post #${nextQueued.id} to Instagram...`);
+                const igRes = await instagramPoster.postNews(
+                  applyDestinationHashtag(nextQueued.mizo_translation, 'fb_xtra', nextQueued.original_text || nextQueued.tweet_url),
+                  nextQueued.primary_image_url,
+                  env
+                );
+                if (igRes.success) {
+                  console.log(`[Instagram Drip] Post #${nextQueued.id} successfully published to Instagram.`);
+                } else {
+                  console.warn(`[Instagram Drip] Instagram post #${nextQueued.id} failed:`, igRes.error);
+                }
+              } catch (igErr: any) {
+                console.warn('[Instagram Drip] Error in Instagram drip broadcast:', igErr.message);
+              }
             }
           } else {
             await env.DB.prepare(
