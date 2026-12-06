@@ -686,7 +686,7 @@ function buildCardImageUrl(options: {
   }
 
   const cardEndpoint = `https://xtra-byd.pages.dev/api/live/card?${q.toString()}`;
-  return `https://image.thum.io/get/width/1024/crop/1024/viewportWidth/1024/viewportHeight/1024/wait/1/noanimate/${cardEndpoint}`;
+  return `https://image.thum.io/get/width/1024/crop/1024/viewportWidth/1024/viewportHeight/1024/wait/3/noanimate/${cardEndpoint}`;
 }
 
 async function prewarmGraphicUrl(url: string | undefined): Promise<void> {
@@ -695,8 +695,8 @@ async function prewarmGraphicUrl(url: string | undefined): Promise<void> {
     const res = await fetch(url);
     if (res.ok) {
       const b = await res.blob();
-      if (b.size < 25000) {
-        await new Promise((r) => setTimeout(r, 2000));
+      if (b.size < 35000) {
+        await new Promise((r) => setTimeout(r, 2500));
         await fetch(url).then((r) => r.blob()).catch(() => {});
       }
     }

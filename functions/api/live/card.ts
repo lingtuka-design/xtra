@@ -8,7 +8,7 @@ import { resolveLeagueLogo } from '../../services/leagueLogos';
 import { ANTON_WOFF2_B64 } from './anton-font-b64';
 import { INKHEL_XTRA_GOAL_B64, INKHEL_WA_GOAL_B64 } from './brand-logos-b64';
 
-const antonFontCss = `@font-face { font-family: 'Anton'; font-style: normal; font-weight: 400; font-display: swap; src: url('${ANTON_WOFF2_B64}') format('woff2'); }`;
+const antonFontCss = `@font-face { font-family: 'Anton'; font-style: normal; font-weight: 400; font-display: block; src: url('${ANTON_WOFF2_B64}') format('woff2'); }`;
 
 async function inlineImageUrl(rawUrl: string): Promise<string> {
   if (!rawUrl || rawUrl.startsWith('data:')) return rawUrl;
