@@ -326,90 +326,99 @@ export const fotmobService = {
     dateStr?: string;
     excludePhoto?: string;
   }): Promise<MatchRatingsResult> {
+    const emptyResult: MatchRatingsResult = {
+      matchFound: false,
+      homeTeam: options.homeTeam,
+      awayTeam: options.awayTeam,
+      homeStarters: [],
+      homeSubs: [],
+      awayStarters: [],
+      awaySubs: [],
+      allPhotos: [],
+    };
+
     try {
-      let date = options.dateStr;
-      if (!date) {
-        const now = new Date();
-        const y = now.getUTCFullYear();
-        const m = String(now.getUTCMonth() + 1).padStart(2, '0');
-        const d = String(now.getUTCDate()).padStart(2, '0');
-        date = `${y}${m}${d}`;
-      }
-
-      const res = await fetch(`https://www.fotmob.com/api/data/matches?date=${date}`, {
-        headers: {
-          'User-Agent':
-            'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
-          Accept: 'application/json, text/plain, */*',
-        },
-      });
-
-      if (!res.ok) {
-        return {
-          matchFound: false,
-          homeTeam: options.homeTeam,
-          awayTeam: options.awayTeam,
-          homeStarters: [],
-          homeSubs: [],
-          awayStarters: [],
-          awaySubs: [],
-          allPhotos: [],
-        };
-      }
-
-      const data = (await res.json()) as any;
-      const allMatches: any[] = [];
-      if (Array.isArray(data.leagues)) {
-        for (const league of data.leagues) {
-          if (Array.isArray(league.matches)) {
-            allMatches.push(...league.matches);
-          }
-        }
-      }
-
       const norm = (s: string) =>
         (s || '')
           .toLowerCase()
-          .replace(/fc|afc|cf|sc|club/g, '')
+          .replace(/\b(fc|afc|cf|sc|club)\b/g, '')
           .replace(/[^a-z0-9]/g, '')
           .trim();
 
       const hNorm = norm(options.homeTeam);
       const aNorm = norm(options.awayTeam);
 
-      const matched = allMatches.find((m) => {
-        const mh = norm(m.home?.name || '');
-        const ma = norm(m.away?.name || '');
-        const direct = (mh.includes(hNorm) || hNorm.includes(mh)) && (ma.includes(aNorm) || aNorm.includes(ma));
-        const reverse = (mh.includes(aNorm) || aNorm.includes(mh)) && (ma.includes(hNorm) || hNorm.includes(ma));
-        return direct || reverse;
-      });
+      const browserHeaders = {
+        'User-Agent':
+          'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+        Accept: 'application/json, text/plain, */*',
+      };
 
-      if (!matched?.id) {
-        return {
-          matchFound: false,
-          homeTeam: options.homeTeam,
-          awayTeam: options.awayTeam,
-          homeStarters: [],
-          homeSubs: [],
-          awayStarters: [],
-          awaySubs: [],
-          allPhotos: [],
-        };
+      // Use FotMob search/suggest API (public, no 401) to resolve matchId
+      let matchedId: string | number | null = null;
+      const queries = [`${options.homeTeam} ${options.awayTeam}`, options.homeTeam];
+      const nowMs = Date.now();
+
+      for (const q of queries) {
+        if (matchedId) break;
+        const suggestRes = await fetch(
+          `https://www.fotmob.com/api/data/search/suggest?term=${encodeURIComponent(q)}&lang=en`,
+          { headers: browserHeaders }
+        ).catch(() => null);
+
+        if (!suggestRes || !suggestRes.ok) continue;
+        const groups = (await suggestRes.json()) as any[];
+        const candidates: any[] = [];
+
+        if (Array.isArray(groups)) {
+          for (const g of groups) {
+            for (const s of g?.suggestions || []) {
+              if (s?.type !== 'match' || !s?.id) continue;
+              const mh = norm(s.homeTeamName || '');
+              const ma = norm(s.awayTeamName || '');
+              if (!mh || !ma) continue;
+              const direct =
+                (mh.includes(hNorm) || hNorm.includes(mh)) &&
+                (ma.includes(aNorm) || aNorm.includes(ma));
+              const reverse =
+                (mh.includes(aNorm) || aNorm.includes(mh)) &&
+                (ma.includes(hNorm) || hNorm.includes(ma));
+              if (direct || reverse) {
+                candidates.push(s);
+              }
+            }
+          }
+        }
+
+        if (candidates.length > 0) {
+          // Prefer finished matches closest to current time (within 7 days)
+          candidates.sort((a, b) => {
+            const aFin = a.status?.finished ? 1 : 0;
+            const bFin = b.status?.finished ? 1 : 0;
+            if (aFin !== bFin) return bFin - aFin;
+            const aDiff = a.matchDate ? Math.abs(nowMs - new Date(a.matchDate).getTime()) : Number.MAX_SAFE_INTEGER;
+            const bDiff = b.matchDate ? Math.abs(nowMs - new Date(b.matchDate).getTime()) : Number.MAX_SAFE_INTEGER;
+            return aDiff - bDiff;
+          });
+          matchedId = candidates[0].id;
+        }
       }
 
-      const [detailsRes, ltcRes] = await Promise.all([
-        fetch(`https://www.fotmob.com/api/data/matchDetails?matchId=${matched.id}`, {
+      if (!matchedId) {
+        return emptyResult;
+      }
+
+      const [matchPageRes, ltcRes] = await Promise.all([
+        fetch(`https://www.fotmob.com/match/${matchedId}`, {
           headers: {
-            'User-Agent':
-              'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
-            Accept: 'application/json, text/plain, */*',
+            'User-Agent': browserHeaders['User-Agent'],
+            Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+            'Accept-Language': 'en-US,en;q=0.9',
           },
         }).catch(() => null),
-        fetch(`https://data.fotmob.com/webcl/ltc/gsm/${matched.id}_en.json.gz`, {
+        fetch(`https://data.fotmob.com/webcl/ltc/gsm/${matchedId}_en.json.gz`, {
           headers: {
-            'User-Agent':
-              'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+            'User-Agent': browserHeaders['User-Agent'],
           },
         }).catch(() => null),
       ]);
@@ -442,70 +451,74 @@ export const fotmobService = {
       let awaySubs: PlayerRatingItem[] = [];
       let potm: { name: string; rating: string; team: string } | undefined = undefined;
 
-      if (detailsRes && detailsRes.ok) {
+      if (matchPageRes && matchPageRes.ok) {
         try {
-          const detailsData = (await detailsRes.json()) as any;
-          const content = detailsData.content || {};
+          const html = await matchPageRes.text();
+          const nextDataMatch = html.match(/<script\s+id="__NEXT_DATA__"[^>]*>([\s\S]*?)<\/script>/i);
+          if (nextDataMatch?.[1]) {
+            const nextData = JSON.parse(nextDataMatch[1]) as any;
+            const content = nextData?.props?.pageProps?.content || {};
 
-          // Extract POTM
-          const potmRaw = content.matchFacts?.playerOfTheMatch;
-          if (potmRaw?.name) {
-            potm = {
-              name: potmRaw.name.fullName || `${potmRaw.name.firstName || ''} ${potmRaw.name.lastName || ''}`.trim(),
-              rating: String(potmRaw.rating?.num || ''),
-              team: potmRaw.teamName || '',
-            };
-          }
+            // Extract POTM
+            const potmRaw = content.matchFacts?.playerOfTheMatch;
+            if (potmRaw?.name) {
+              potm = {
+                name: potmRaw.name.fullName || `${potmRaw.name.firstName || ''} ${potmRaw.name.lastName || ''}`.trim(),
+                rating: String(potmRaw.rating?.num || ''),
+                team: potmRaw.teamName || '',
+              };
+            }
 
-          // Lineup parse
-          const lineup = content.lineup || {};
-          const parseTeam = (t: any) => {
-            const starters: PlayerRatingItem[] = (t?.starters || []).map((p: any) => ({
-              name: p.name || p.fullName || 'Player',
-              rating: p.performance?.rating ? Number(p.performance.rating).toFixed(1) : undefined,
-            }));
-            // Only subs who played (have a rating)
-            const subs: PlayerRatingItem[] = (t?.subs || [])
-              .filter((p: any) => p.performance?.rating)
-              .map((p: any) => ({
-                name: p.name || p.fullName || 'Sub',
-                rating: Number(p.performance.rating).toFixed(1),
+            // Lineup parse
+            const lineup = content.lineup || {};
+            const parseTeam = (t: any) => {
+              const starters: PlayerRatingItem[] = (t?.starters || []).map((p: any) => ({
+                name: p.name || p.fullName || 'Player',
+                rating: p.performance?.rating ? Number(p.performance.rating).toFixed(1) : undefined,
               }));
-            return { starters, subs };
-          };
+              // Only subs who played (have a rating)
+              const subs: PlayerRatingItem[] = (t?.subs || [])
+                .filter((p: any) => p.performance?.rating)
+                .map((p: any) => ({
+                  name: p.name || p.fullName || 'Sub',
+                  rating: Number(p.performance.rating).toFixed(1),
+                }));
+              return { starters, subs };
+            };
 
-          const homeParsed = parseTeam(lineup.homeTeam);
-          const awayParsed = parseTeam(lineup.awayTeam);
+            const homeParsed = parseTeam(lineup.homeTeam);
+            const awayParsed = parseTeam(lineup.awayTeam);
 
-          homeStarters = homeParsed.starters;
-          homeSubs = homeParsed.subs;
-          awayStarters = awayParsed.starters;
-          awaySubs = awayParsed.subs;
+            homeStarters = homeParsed.starters;
+            homeSubs = homeParsed.subs;
+            awayStarters = awayParsed.starters;
+            awaySubs = awayParsed.subs;
 
-          // Content photos
-          const contentStr = JSON.stringify(content);
-          const regex = /https?:\/\/[^"\s']+\.(?:jpg|jpeg|png|webp)/gi;
-          const matches = contentStr.match(regex) || [];
-          for (const u of matches) {
-            const ul = u.toLowerCase();
-            const isAction =
-              ul.includes('performgroup.com') ||
-              ul.includes('stories.dazn.com') ||
-              ul.includes('images.fotmob.com/images/pulse') ||
-              ul.includes('images.fotmob.com/image_resources/playerimages');
-            const isUi =
-              ul.includes('logo') ||
-              ul.includes('teamlogo') ||
-              ul.includes('heatmap') ||
-              ul.includes('fallback') ||
-              ul.includes('weather');
-            if (isAction && !isUi && !ratingsCandidates.some((c) => c.url === u)) {
-              ratingsCandidates.push({
-                url: u,
-                title: '',
-                text: '',
-                source: 'content',
-              });
+            // Content photos
+            const contentStr = JSON.stringify(content);
+            const regex = /https?:\/\/[^"\s']+\.(?:jpg|jpeg|png|webp)/gi;
+            const matches = contentStr.match(regex) || [];
+            for (const u of matches) {
+              const ul = u.toLowerCase();
+              const isAction =
+                ul.includes('performgroup.com') ||
+                ul.includes('stories.dazn.com') ||
+                ul.includes('images.fotmob.com/images/pulse') ||
+                ul.includes('images.fotmob.com/image_resources/playerimages');
+              const isUi =
+                ul.includes('logo') ||
+                ul.includes('teamlogo') ||
+                ul.includes('heatmap') ||
+                ul.includes('fallback') ||
+                ul.includes('weather');
+              if (isAction && !isUi && !ratingsCandidates.some((c) => c.url === u)) {
+                ratingsCandidates.push({
+                  url: u,
+                  title: '',
+                  text: '',
+                  source: 'content',
+                });
+              }
             }
           }
         } catch (e: any) {

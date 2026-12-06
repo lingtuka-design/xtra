@@ -2450,17 +2450,11 @@ ${winnerTeam}-te chuan penalty shootout-ah ${winnerPens}-${loserPens} in hnehna 
             // At least 60 seconds (1 minute) delay after FT
             if (elapsedSec >= 60) {
               const ratingsEventId = `ratings_${match.event_id}`;
-              let ratingsClaimed = false;
-              try {
-                const insertLock = await env.DB.prepare(
-                  'INSERT INTO posted_match_events (event_id, match_event_id, event_type, minute, text) VALUES (?, ?, ?, ?, ?)'
-                ).bind(match.event_id, ratingsEventId, 'ratings', 'FT+1m', 'Player Ratings').run();
-                ratingsClaimed = Boolean(insertLock.success);
-              } catch {
-                ratingsClaimed = false;
-              }
+              const alreadyRatings = await env.DB.prepare(
+                'SELECT 1 FROM posted_match_events WHERE event_id = ? AND match_event_id = ?'
+              ).bind(match.event_id, ratingsEventId).first();
 
-              if (ratingsClaimed) {
+              if (!alreadyRatings) {
                 const ftPhoto = ftRecord.text || '';
                 const ratingsRes = await fotmobService.getMatchRatings({
                   homeTeam: match.home_team,
@@ -2468,7 +2462,24 @@ ${winnerTeam}-te chuan penalty shootout-ah ${winnerPens}-${loserPens} in hnehna 
                   excludePhoto: ftPhoto,
                 });
 
-                if (ratingsRes.matchFound && ratingsRes.homeStarters.length > 0) {
+                const hasValidRatings =
+                  ratingsRes.matchFound &&
+                  ratingsRes.homeStarters.length > 0 &&
+                  (ratingsRes.homeStarters.some((p) => p.rating && p.rating !== '-') ||
+                    ratingsRes.awayStarters.some((p) => p.rating && p.rating !== '-'));
+
+                if (hasValidRatings) {
+                  let ratingsClaimed = false;
+                  try {
+                    const insertLock = await env.DB.prepare(
+                      'INSERT INTO posted_match_events (event_id, match_event_id, event_type, minute, text) VALUES (?, ?, ?, ?, ?)'
+                    ).bind(match.event_id, ratingsEventId, 'ratings', 'FT+1m', 'Player Ratings').run();
+                    ratingsClaimed = Boolean(insertLock.success);
+                  } catch {
+                    ratingsClaimed = false;
+                  }
+
+                  if (ratingsClaimed) {
                   const fbRatings = formatPlayerRatingsPost(
                     match.home_team,
                     match.away_team,
@@ -2532,10 +2543,8 @@ ${winnerTeam}-te chuan penalty shootout-ah ${winnerPens}-${loserPens} in hnehna 
                     channel: 'wa',
                   });
 
-                  await Promise.allSettled([
-                    fetch(ratingsCardFb).then((r) => r.blob()).catch(() => {}),
-                    fetch(ratingsCardWa).then((r) => r.blob()).catch(() => {}),
-                  ]);
+                  await prewarmGraphicUrl(ratingsCardFb);
+                  await prewarmGraphicUrl(ratingsCardWa);
 
                   if (env.FB_PAGE_ID && env.FB_PAGE_ACCESS_TOKEN) {
                     try {
@@ -2575,9 +2584,19 @@ ${winnerTeam}-te chuan penalty shootout-ah ${winnerPens}-${loserPens} in hnehna 
 
                   totalPosted++;
                   logDetails.push(`Player Ratings posted: ${match.home_team} vs ${match.away_team}`);
-                }
 
-                // Deactivate tracked match once ratings are posted
+                  // Deactivate tracked match once ratings are posted
+                  await env.DB.prepare(
+                    'UPDATE live_tracked_matches SET is_active = 0, status = "FT", updated_at = CURRENT_TIMESTAMP WHERE event_id = ?'
+                  ).bind(match.event_id).run();
+                  }
+                } else if (elapsedSec >= 900) {
+                  // Stop waiting after 15 minutes if FotMob has no ratings for this match
+                  await env.DB.prepare(
+                    'UPDATE live_tracked_matches SET is_active = 0, status = "FT", updated_at = CURRENT_TIMESTAMP WHERE event_id = ?'
+                  ).bind(match.event_id).run();
+                }
+              } else if (match.status === 'FT_WAIT_RATINGS') {
                 await env.DB.prepare(
                   'UPDATE live_tracked_matches SET is_active = 0, status = "FT", updated_at = CURRENT_TIMESTAMP WHERE event_id = ?'
                 ).bind(match.event_id).run();
