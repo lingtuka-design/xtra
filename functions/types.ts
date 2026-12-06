@@ -18,6 +18,10 @@ export interface Env {
   X_API_SECRET?: string;
   X_ACCESS_TOKEN?: string;
   X_ACCESS_TOKEN_SECRET?: string;
+  IG_APP_ID?: string;
+  IG_APP_SECRET?: string;
+  IG_ACCESS_TOKEN?: string;
+  IG_USER_ID?: string;
 }
 
 export interface TweetPhoto {
