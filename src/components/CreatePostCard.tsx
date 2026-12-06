@@ -290,7 +290,7 @@ export const CreatePostCard: React.FC<CreatePostCardProps> = ({
     const skipWhatsApp = target === 'fb_only';
     const skipTelegram = target === 'fb_only';
     const publishMainFb = target === 'quad';
-    const publishInstagram = target === 'both';
+    const publishInstagram = target === 'both' || target === 'fb_only';
 
     try {
       const res = await fetch('/api/posts', {
@@ -317,7 +317,7 @@ export const CreatePostCard: React.FC<CreatePostCardProps> = ({
       onPostCreated(data.post);
       let successMsg = '🎉 X/W/T/I: Facebook Page, WhatsApp, Telegram, leh Instagram-ah hlawhtling takin a in-post fel e!';
       if (target === 'fb_only') {
-        successMsg = '🎉 Xtra Facebook Page-ah chiah hlawhtling takin a in-post fel e!';
+        successMsg = '🎉 Xtra Facebook Page leh Instagram-ah hlawhtling takin a in-post fel e!';
       } else if (target === 'quad') {
         successMsg = '🔥 QUAD: Xtra FB, Inkhel.com FB, WhatsApp Channel, leh Telegram Channel-ah a rualin a in-post fel thlap e!';
       }
@@ -555,23 +555,23 @@ export const CreatePostCard: React.FC<CreatePostCardProps> = ({
             <span className="truncate">+ Schedule</span>
           </button>
 
-          {/* Post to Facebook Only (FB logo only) */}
+          {/* Post to Xtra FB & Instagram (No WhatsApp/Telegram) */}
           <button
             type="button"
             onClick={() => handlePublishNow('fb_only')}
             disabled={publishingTarget !== null || isQueueing || !mizoCaption.trim()}
             className="inline-flex items-center justify-center gap-1.5 px-2 sm:px-3 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-semibold transition-all disabled:opacity-40 shadow-xs whitespace-nowrap min-w-0"
-            title="Facebook chiaha post na (No WhatsApp/Telegram)"
+            title="Xtra Facebook Page leh Instagram-a post rualna (No WhatsApp/Telegram)"
           >
             {publishingTarget === 'fb_only' ? (
               <>
                 <Loader2 className="w-3.5 h-3.5 sm:w-4 sm:h-4 animate-spin flex-shrink-0" />
-                <span className="truncate text-[11px] sm:text-sm">FB-ah...</span>
+                <span className="truncate text-[11px] sm:text-sm">FB & IG...</span>
               </>
             ) : (
               <>
                 <FacebookIcon className="w-3.5 h-3.5 sm:w-4 sm:h-4 flex-shrink-0" />
-                <span className="truncate">Xtra FB</span>
+                <span className="truncate">Xtra FB & Insta</span>
               </>
             )}
           </button>
