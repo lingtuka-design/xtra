@@ -8,6 +8,7 @@ export const RAJASTHAN_UNITED_LOGO = 'https://xtra-byd.pages.dev/logos/rajasthan
 export const SREENIDI_DECCAN_LOGO = 'https://images.fotmob.com/image_resources/logo/teamlogo/1320491_small.png';
 export const MOHAMMEDAN_SC_LOGO = 'https://xtra-byd.pages.dev/logos/mohammedan-sc.png';
 export const CHURCHILL_BROTHERS_LOGO = 'https://images.fotmob.com/image_resources/logo/teamlogo/165180.png';
+export const NAGALAND_UNITED_LOGO = 'https://images.fotmob.com/image_resources/logo/teamlogo/2250806.png';
 
 export function resolveTeamLogo(name: string, logo?: string | null): string {
   const lower = (name || '').toLowerCase().trim();
@@ -46,6 +47,9 @@ export function resolveTeamLogo(name: string, logo?: string | null): string {
   }
   if (lower.includes('churchill')) {
     return CHURCHILL_BROTHERS_LOGO;
+  }
+  if (lower.includes('nagaland')) {
+    return NAGALAND_UNITED_LOGO;
   }
   if (logo && logo.trim().length > 0) return logo.trim();
   return '';
