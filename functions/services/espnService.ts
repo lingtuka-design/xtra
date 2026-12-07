@@ -49,6 +49,15 @@ function formatEspnDate(d: Date): string {
   return `${y}${m}${day}`;
 }
 
+function normalizePlayerName(name?: string): string | undefined {
+  if (!name) return name;
+  const trimmed = name.trim();
+  if (/laltlanzova/i.test(trimmed) && /lalbiakzauva/i.test(trimmed)) {
+    return 'Laltlanzova';
+  }
+  return trimmed;
+}
+
 export const espnService = {
   // Fetch upcoming 24h schedule & active live matches for PL, Carabao Cup, La Liga (Barca & Real Madrid only), UCL, ISL, and Indian Football League (Chanmari FC only) (excluding finished FT matches)
   async getFixtures(): Promise<EspnMatch[]> {
@@ -285,10 +294,10 @@ export const espnService = {
           typeText.includes('penalty') ||
           (eventText.includes('penalty') && !eventText.includes('missed') && !eventText.includes('saved')));
 
-      let athleteName = ke.participants?.[0]?.athlete?.displayName || ke.participants?.[0]?.athlete?.shortName;
+      let athleteName = normalizePlayerName(ke.participants?.[0]?.athlete?.displayName || ke.participants?.[0]?.athlete?.shortName);
       if (!athleteName && isOwnGoal) {
         const ogMatch = ke.text?.match(/own goal by ([^,.]+)/i);
-        if (ogMatch) athleteName = ogMatch[1].trim();
+        if (ogMatch) athleteName = normalizePlayerName(ogMatch[1].trim());
       }
 
       if (athleteName && !isShootout) {
@@ -299,10 +308,12 @@ export const espnService = {
         }
       }
 
+      const normalizedText = (ke.text || '').replace(/Laltlanzova\s+R\.?\s*Lalbiakzauva/gi, 'Laltlanzova');
+
       return {
         id: String(ke.id),
         type: ke.type?.type || 'event',
-        text: ke.text || '',
+        text: normalizedText,
         minute: ke.clock?.displayValue || '',
         teamId: ke.team?.id,
         athleteName,
@@ -329,12 +340,12 @@ export const espnService = {
 
       const homeStarters = (homeRoster?.roster || [])
         .filter((p: any) => p.starter)
-        .map((p: any) => p.athlete?.displayName || p.athlete?.shortName)
+        .map((p: any) => normalizePlayerName(p.athlete?.displayName || p.athlete?.shortName))
         .filter(Boolean);
 
       const awayStarters = (awayRoster?.roster || [])
         .filter((p: any) => p.starter)
-        .map((p: any) => p.athlete?.displayName || p.athlete?.shortName)
+        .map((p: any) => normalizePlayerName(p.athlete?.displayName || p.athlete?.shortName))
         .filter(Boolean);
 
       if (homeStarters.length === 11 && awayStarters.length === 11) {
