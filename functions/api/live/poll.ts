@@ -2469,7 +2469,7 @@ ${winnerTeam}-te chuan penalty shootout-ah ${winnerPens}-${loserPens} in hnehna 
         }
       }
 
-      // 5. Check Player Ratings (if match.track_ratings === 1 and at least 1 minute has passed since Full Time)
+      // 5. Check Player Ratings (if match.track_ratings === 1 and at least 5 minutes have passed since Full Time)
       if (Number(match.track_ratings) === 1) {
         try {
           const ftRecord = await env.DB.prepare(
@@ -2480,8 +2480,8 @@ ${winnerTeam}-te chuan penalty shootout-ah ${winnerPens}-${loserPens} in hnehna 
             const ftTime = new Date(ftRecord.created_at).getTime();
             const elapsedSec = (Date.now() - ftTime) / 1000;
 
-            // At least 60 seconds (1 minute) delay after FT
-            if (elapsedSec >= 60) {
+            // At least 300 seconds (5 minutes) delay after FT so FotMob finalizes POTM & ratings
+            if (elapsedSec >= 300) {
               const ratingsEventId = `ratings_${match.event_id}`;
               const alreadyRatings = await env.DB.prepare(
                 'SELECT 1 FROM posted_match_events WHERE event_id = ? AND match_event_id = ?'
@@ -2506,7 +2506,7 @@ ${winnerTeam}-te chuan penalty shootout-ah ${winnerPens}-${loserPens} in hnehna 
                   try {
                     const insertLock = await env.DB.prepare(
                       'INSERT INTO posted_match_events (event_id, match_event_id, event_type, minute, text) VALUES (?, ?, ?, ?, ?)'
-                    ).bind(match.event_id, ratingsEventId, 'ratings', 'FT+1m', 'Player Ratings').run();
+                    ).bind(match.event_id, ratingsEventId, 'ratings', 'FT+5m', 'Player Ratings').run();
                     ratingsClaimed = Boolean(insertLock.success);
                   } catch {
                     ratingsClaimed = false;
