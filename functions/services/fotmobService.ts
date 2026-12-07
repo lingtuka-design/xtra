@@ -390,17 +390,22 @@ export const fotmobService = {
           }
         }
 
-        if (candidates.length > 0) {
-          // Prefer finished matches closest to current time (within 7 days)
-          candidates.sort((a, b) => {
-            const aFin = a.status?.finished ? 1 : 0;
-            const bFin = b.status?.finished ? 1 : 0;
-            if (aFin !== bFin) return bFin - aFin;
-            const aDiff = a.matchDate ? Math.abs(nowMs - new Date(a.matchDate).getTime()) : Number.MAX_SAFE_INTEGER;
-            const bDiff = b.matchDate ? Math.abs(nowMs - new Date(b.matchDate).getTime()) : Number.MAX_SAFE_INTEGER;
+        // Strictly keep only matches within ±72 hours of now (never pick an old/future H2H fixture!)
+        const MAX_AGE_MS = 72 * 60 * 60 * 1000;
+        const recentCandidates = candidates.filter((c) => {
+          if (!c.matchDate) return false;
+          const diff = Math.abs(nowMs - new Date(c.matchDate).getTime());
+          return !Number.isNaN(diff) && diff <= MAX_AGE_MS;
+        });
+
+        if (recentCandidates.length > 0) {
+          // Pick the match closest in time to right now (do NOT let status.finished pick an old fixture!)
+          recentCandidates.sort((a, b) => {
+            const aDiff = Math.abs(nowMs - new Date(a.matchDate).getTime());
+            const bDiff = Math.abs(nowMs - new Date(b.matchDate).getTime());
             return aDiff - bDiff;
           });
-          matchedId = candidates[0].id;
+          matchedId = recentCandidates[0].id;
         }
       }
 
