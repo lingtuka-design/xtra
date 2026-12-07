@@ -42,9 +42,16 @@ const SURNAME_PREFIXES = new Set([
 function shortenPlayerName(fullName: string): string {
   const cleaned = (fullName || '').replace(/\s*\([^)]*\)\s*/g, '').trim();
   if (!cleaned) return '';
+  if (/^k\.?\s*hriata$/i.test(cleaned) || /vanlalhriatzuala\s+k\b/i.test(cleaned)) {
+    return 'K. HRIATA';
+  }
   const parts = cleaned.split(/\s+/);
   if (parts.length === 1) return parts[0].toUpperCase();
   const last = parts[parts.length - 1];
+  // Never return a bare single-letter initial (e.g. "Vanlalhriatzuala K" -> "K")
+  if (last.replace(/\./g, '').length <= 1 && parts.length >= 2) {
+    return `${parts[parts.length - 2]} ${last}`.toUpperCase();
+  }
   // Handle double prefixes like "van den Berg" or "de la Cruz"
   if (parts.length >= 3 && SURNAME_PREFIXES.has(parts[parts.length - 3].toLowerCase()) && SURNAME_PREFIXES.has(parts[parts.length - 2].toLowerCase())) {
     return `${parts[parts.length - 3]} ${parts[parts.length - 2]} ${last}`.toUpperCase();

@@ -55,6 +55,9 @@ function normalizePlayerName(name?: string): string | undefined {
   if (/laltlanzova/i.test(trimmed) && /lalbiakzauva/i.test(trimmed)) {
     return 'Laltlanzova';
   }
+  if (/vanlalhriatzuala\s+k\b/i.test(trimmed) || /^v\.?\s*k$/i.test(trimmed)) {
+    return 'K. Hriata';
+  }
   return trimmed;
 }
 
