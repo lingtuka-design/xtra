@@ -1585,8 +1585,34 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
       return results;
     };
 
-    const homeScorersList = parseScorers(url.searchParams.get('homeScorers') || url.searchParams.get('scorers') || '');
-    const awayScorersList = parseScorers(url.searchParams.get('awayScorers') || '');
+    const groupScorersByPlayer = (items: string[]): string[] => {
+      const order: string[] = [];
+      const map = new Map<string, { name: string; minutes: string[] }>();
+
+      for (const item of items) {
+        const parenMatch = item.match(/^(.*?)\s*\(([^)]+)\)\s*$/);
+        const spaceMatch = !parenMatch ? item.match(/^(.*?)\s+(\d+(?:\+\d+)?'?.*)$/) : null;
+        const rawName = (parenMatch?.[1] || spaceMatch?.[1] || item).trim();
+        const rawMin = (parenMatch?.[2] || spaceMatch?.[2] || '').trim();
+        const key = rawName.toLowerCase();
+
+        if (!map.has(key)) {
+          order.push(key);
+          map.set(key, { name: rawName, minutes: rawMin ? [rawMin] : [] });
+        } else if (rawMin) {
+          map.get(key)!.minutes.push(rawMin);
+        }
+      }
+
+      return order.map((k) => {
+        const entry = map.get(k)!;
+        if (entry.minutes.length === 0) return entry.name;
+        return `${entry.name} (${entry.minutes.join(', ')})`;
+      });
+    };
+
+    const homeScorersList = groupScorersByPlayer(parseScorers(url.searchParams.get('homeScorers') || url.searchParams.get('scorers') || ''));
+    const awayScorersList = groupScorersByPlayer(parseScorers(url.searchParams.get('awayScorers') || ''));
     const cleanRedCards = (raw: string): string[] => {
       const parsed = parseScorers(raw);
       return parsed.filter((item) => {
