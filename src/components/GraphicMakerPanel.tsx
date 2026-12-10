@@ -22,7 +22,7 @@ import { toPng } from 'html-to-image';
 
 interface GraphicMakerPanelProps {
   onPostCreated?: (silent?: boolean) => Promise<void>;
-  onSwitchMode?: (mode: 'stats' | 'fixtures' | 'table' | 'players') => void;
+  onSwitchMode?: (mode: 'stats' | 'fixtures' | 'results' | 'table' | 'players') => void;
 }
 
 export interface ScorecardProject {
@@ -710,13 +710,14 @@ export const GraphicMakerPanel: React.FC<GraphicMakerPanelProps> = ({ onSwitchMo
             <select
               value="stats"
               onChange={(e) => {
-                const val = e.target.value as 'stats' | 'fixtures' | 'table' | 'players';
+                const val = e.target.value as 'stats' | 'fixtures' | 'results' | 'table' | 'players';
                 if (onSwitchMode) onSwitchMode(val);
               }}
               className="bg-[#EFECE6] border border-stone-300 font-bold text-xs py-1.5 pl-3 pr-8 rounded-xl text-stone-800 cursor-pointer focus:outline-none focus:ring-2 focus:ring-amber-500"
             >
               <option value="stats">📊 Stats Card</option>
               <option value="fixtures">📅 Fixtures</option>
+              <option value="results">✅ Results</option>
               <option value="table">🏆 League Table</option>
               <option value="players">🏅 Player Stats</option>
             </select>
@@ -743,6 +744,16 @@ export const GraphicMakerPanel: React.FC<GraphicMakerPanelProps> = ({ onSwitchMo
             >
               <Calendar className="w-3.5 h-3.5 text-stone-500" />
               <span>Fixtures</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                if (onSwitchMode) onSwitchMode('results');
+              }}
+              className="px-3.5 py-1.5 rounded-lg text-xs font-extrabold uppercase tracking-wide transition-all flex items-center gap-1.5 text-stone-600 hover:text-stone-900"
+            >
+              <span>Results</span>
             </button>
 
             <button
