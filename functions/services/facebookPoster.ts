@@ -6,6 +6,30 @@
 export class FacebookPoster {
   private readonly GRAPH_API_VERSION = 'v21.0';
 
+  private async postFormWithRetry(
+    url: string,
+    buildBody: () => FormData
+  ): Promise<{ ok: boolean; status: number; data: any }> {
+    for (let attempt = 0; attempt < 3; attempt++) {
+      if (attempt > 0) {
+        await new Promise((r) => setTimeout(r, 1500 * attempt));
+      }
+      const res = await fetch(url, { method: 'POST', body: buildBody() });
+      const rawText = await res.text();
+      let data: any = {};
+      try {
+        data = rawText ? JSON.parse(rawText) : {};
+      } catch {
+        data = { error: { message: rawText.trim() || `HTTP ${res.status}` } };
+      }
+      if (res.status < 500 || attempt === 2) {
+        return { ok: res.ok, status: res.status, data };
+      }
+      console.warn(`[Facebook Poster] Transient HTTP ${res.status}, retrying (${attempt + 1}/2)...`);
+    }
+    return { ok: false, status: 500, data: { error: { message: 'Facebook API retry exhausted' } } };
+  }
+
   /**
    * Post a news item to Facebook Page
    * @param caption Mizo translated text (clean of external links)
@@ -47,22 +71,19 @@ export class FacebookPoster {
           }
           const blob = new Blob([bytes], { type: mimeType });
 
-          const formData = new FormData();
-          formData.append('source', blob, `photo.${ext}`);
-          if (caption && caption.trim()) {
-            formData.append('caption', caption.trim());
-          }
-          formData.append('access_token', cleanToken);
-
           const uploadUrl = `https://graph.facebook.com/${this.GRAPH_API_VERSION}/${cleanId}/photos`;
-          const res = await fetch(uploadUrl, {
-            method: 'POST',
-            body: formData,
+          const { ok, status, data } = await this.postFormWithRetry(uploadUrl, () => {
+            const formData = new FormData();
+            formData.append('source', blob, `photo.${ext}`);
+            if (caption && caption.trim()) {
+              formData.append('caption', caption.trim());
+            }
+            formData.append('access_token', cleanToken);
+            return formData;
           });
 
-          const data = (await res.json()) as any;
-          if (!res.ok || data.error) {
-            const errDetail = data.error?.message || `HTTP ${res.status}`;
+          if (!ok || data.error) {
+            const errDetail = data.error?.message || `HTTP ${status}`;
             console.error('Facebook photo upload error:', data.error);
             return {
               success: false,
@@ -119,21 +140,18 @@ export class FacebookPoster {
 
           // Method A: Direct binary blob upload (highest reliability for dynamic cards)
           if (directBlob) {
-            const formData = new FormData();
-            formData.append('source', directBlob, 'card.png');
-            if (caption && caption.trim()) {
-              formData.append('caption', caption.trim());
-            }
-            formData.append('access_token', cleanToken);
-
             const uploadUrl = `https://graph.facebook.com/${this.GRAPH_API_VERSION}/${cleanId}/photos`;
-            const res = await fetch(uploadUrl, {
-              method: 'POST',
-              body: formData,
+            const { ok, data } = await this.postFormWithRetry(uploadUrl, () => {
+              const formData = new FormData();
+              formData.append('source', directBlob!, 'card.png');
+              if (caption && caption.trim()) {
+                formData.append('caption', caption.trim());
+              }
+              formData.append('access_token', cleanToken);
+              return formData;
             });
 
-            const data = (await res.json()) as any;
-            if (res.ok && !data.error) {
+            if (ok && !data.error) {
               const postId = data.post_id || data.id;
               return {
                 success: true,
