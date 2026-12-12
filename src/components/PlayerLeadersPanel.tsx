@@ -15,7 +15,7 @@ import {
 
 interface PlayerLeadersPanelProps {
   onPostCreated?: (newPost: any) => void;
-  onSwitchMode?: (mode: 'stats' | 'fixtures' | 'results' | 'table' | 'players') => void;
+  onSwitchMode?: (mode: 'stats' | 'fixtures' | 'results' | 'table' | 'players' | 'team_stats') => void;
 }
 
 export interface PlayerLeaderRow {
@@ -231,7 +231,7 @@ export const PlayerLeadersPanel: React.FC<PlayerLeadersPanelProps> = ({ onSwitch
           <select
             value="players"
             onChange={(e) => {
-              const val = e.target.value as 'stats' | 'fixtures' | 'results' | 'table' | 'players';
+              const val = e.target.value as 'stats' | 'fixtures' | 'results' | 'table' | 'players' | 'team_stats';
               if (onSwitchMode) onSwitchMode(val);
             }}
             className="w-full px-3 py-2 text-xs font-bold border border-stone-300 rounded-xl bg-stone-100 text-stone-900 focus:outline-none focus:ring-2 focus:ring-amber-500"
@@ -241,6 +241,7 @@ export const PlayerLeadersPanel: React.FC<PlayerLeadersPanelProps> = ({ onSwitch
             <option value="results">✅ Results</option>
             <option value="table">🏆 League Table</option>
             <option value="players">🏅 Player Stats</option>
+            <option value="team_stats">🏟️ Team Stats</option>
           </select>
         </div>
 
@@ -278,6 +279,13 @@ export const PlayerLeadersPanel: React.FC<PlayerLeadersPanelProps> = ({ onSwitch
             className="px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all bg-stone-900 text-white shadow-xs cursor-pointer"
           >
             Player Stats
+          </button>
+          <button
+            type="button"
+            onClick={() => onSwitchMode?.('team_stats')}
+            className="px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all text-stone-600 hover:text-stone-900 cursor-pointer"
+          >
+            Team Stats
           </button>
         </div>
       </div>

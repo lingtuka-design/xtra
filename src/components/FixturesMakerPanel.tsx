@@ -21,7 +21,7 @@ import { toPng } from 'html-to-image';
 
 interface FixturesMakerPanelProps {
   onPostCreated?: (silent?: boolean) => Promise<void>;
-  onSwitchMode?: (mode: 'stats' | 'fixtures' | 'results' | 'table' | 'players') => void;
+  onSwitchMode?: (mode: 'stats' | 'fixtures' | 'results' | 'table' | 'players' | 'team_stats') => void;
 }
 
 export interface FixtureMatch {
@@ -518,7 +518,7 @@ export const FixturesMakerPanel: React.FC<FixturesMakerPanelProps> = ({ onSwitch
             <select
               value="fixtures"
               onChange={(e) => {
-                const val = e.target.value as 'stats' | 'fixtures' | 'results' | 'table' | 'players';
+                const val = e.target.value as 'stats' | 'fixtures' | 'results' | 'table' | 'players' | 'team_stats';
                 if (onSwitchMode) onSwitchMode(val);
               }}
               className="bg-[#EFECE6] border border-stone-300 font-bold text-xs py-1.5 pl-3 pr-8 rounded-xl text-stone-800 cursor-pointer focus:outline-none focus:ring-2 focus:ring-amber-500"
@@ -528,6 +528,7 @@ export const FixturesMakerPanel: React.FC<FixturesMakerPanelProps> = ({ onSwitch
               <option value="results">✅ Results</option>
               <option value="table">🏆 League Table</option>
               <option value="players">🏅 Player Stats</option>
+              <option value="team_stats">🏟️ Team Stats</option>
             </select>
           </div>
 
@@ -583,6 +584,16 @@ export const FixturesMakerPanel: React.FC<FixturesMakerPanelProps> = ({ onSwitch
               className="px-3.5 py-1.5 rounded-lg text-xs font-extrabold uppercase tracking-wide transition-all flex items-center gap-1.5 text-stone-600 hover:text-stone-900"
             >
               <span>Player Stats</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                if (onSwitchMode) onSwitchMode('team_stats');
+              }}
+              className="px-3.5 py-1.5 rounded-lg text-xs font-extrabold uppercase tracking-wide transition-all flex items-center gap-1.5 text-stone-600 hover:text-stone-900"
+            >
+              <span>Team Stats</span>
             </button>
           </div>
         </div>

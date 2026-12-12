@@ -14,7 +14,7 @@ import {
 } from 'lucide-react';
 import { toPng } from 'html-to-image';
 
-export type GraphicMode = 'stats' | 'fixtures' | 'results' | 'table' | 'players';
+export type GraphicMode = 'stats' | 'fixtures' | 'results' | 'table' | 'players' | 'team_stats';
 
 interface ResultsMakerPanelProps {
   onPostCreated?: (silent?: boolean) => Promise<void>;
@@ -448,6 +448,7 @@ export const ResultsMakerPanel: React.FC<ResultsMakerPanelProps> = ({ onSwitchMo
               <option value="results">✅ Results</option>
               <option value="table">🏆 League Table</option>
               <option value="players">🏅 Player Stats</option>
+              <option value="team_stats">🏟️ Team Stats</option>
             </select>
           </div>
 
@@ -490,6 +491,13 @@ export const ResultsMakerPanel: React.FC<ResultsMakerPanelProps> = ({ onSwitchMo
               className="px-3 py-1.5 rounded-lg text-xs font-extrabold uppercase tracking-wide transition-all flex items-center gap-1.5 text-stone-600 hover:text-stone-900 cursor-pointer"
             >
               <span>Player Stats</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => onSwitchMode?.('team_stats')}
+              className="px-3 py-1.5 rounded-lg text-xs font-extrabold uppercase tracking-wide transition-all flex items-center gap-1.5 text-stone-600 hover:text-stone-900 cursor-pointer"
+            >
+              <span>Team Stats</span>
             </button>
           </div>
         </div>

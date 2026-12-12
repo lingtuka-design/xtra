@@ -9,6 +9,7 @@ import { FixturesMakerPanel } from './components/FixturesMakerPanel';
 import { ResultsMakerPanel } from './components/ResultsMakerPanel';
 import { TableMakerPanel } from './components/TableMakerPanel';
 import { PlayerLeadersPanel } from './components/PlayerLeadersPanel';
+import { TeamStatsPanel } from './components/TeamStatsPanel';
 import { Q2Panel } from './components/Q2Panel';
 import { LoginModal } from './components/LoginModal';
 import { AnalyticsModal } from './components/AnalyticsModal';
@@ -34,7 +35,7 @@ export default function App() {
   const [selectedImage, setSelectedImage] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [activeTab, setActiveTab] = useState<'create' | 'live' | 'queue' | 'graphic' | 'q2'>('create');
-  const [graphicMode, setGraphicMode] = useState<'stats' | 'fixtures' | 'results' | 'table' | 'players'>('stats');
+  const [graphicMode, setGraphicMode] = useState<'stats' | 'fixtures' | 'results' | 'table' | 'players' | 'team_stats'>('stats');
   const [showScrollTop, setShowScrollTop] = useState<boolean>(false);
   const [showAnalyticsModal, setShowAnalyticsModal] = useState<boolean>(false);
 
@@ -482,6 +483,11 @@ export default function App() {
               />
             ) : graphicMode === 'players' ? (
               <PlayerLeadersPanel
+                onPostCreated={fetchPosts}
+                onSwitchMode={(mode) => setGraphicMode(mode)}
+              />
+            ) : graphicMode === 'team_stats' ? (
+              <TeamStatsPanel
                 onPostCreated={fetchPosts}
                 onSwitchMode={(mode) => setGraphicMode(mode)}
               />

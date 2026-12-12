@@ -41,7 +41,7 @@ const InkhelSvgLogo = () => (
 
 interface TableMakerPanelProps {
   onPostCreated?: (silent?: boolean) => Promise<void>;
-  onSwitchMode?: (mode: 'stats' | 'fixtures' | 'results' | 'table' | 'players') => void;
+  onSwitchMode?: (mode: 'stats' | 'fixtures' | 'results' | 'table' | 'players' | 'team_stats') => void;
 }
 
 export interface StandingsTeam {
@@ -509,7 +509,7 @@ export const TableMakerPanel: React.FC<TableMakerPanelProps> = ({ onSwitchMode }
             <select
               value="table"
               onChange={(e) => {
-                const val = e.target.value as 'stats' | 'fixtures' | 'results' | 'table' | 'players';
+                const val = e.target.value as 'stats' | 'fixtures' | 'results' | 'table' | 'players' | 'team_stats';
                 if (onSwitchMode) onSwitchMode(val);
               }}
               className="bg-[#EFECE6] border border-stone-300 font-bold text-xs py-1.5 pl-3 pr-8 rounded-xl text-stone-800 cursor-pointer focus:outline-none focus:ring-2 focus:ring-amber-500"
@@ -519,6 +519,7 @@ export const TableMakerPanel: React.FC<TableMakerPanelProps> = ({ onSwitchMode }
               <option value="results">✅ Results</option>
               <option value="table">🏆 League Table</option>
               <option value="players">🏅 Player Stats</option>
+              <option value="team_stats">🏟️ Team Stats</option>
             </select>
           </div>
 
@@ -575,6 +576,16 @@ export const TableMakerPanel: React.FC<TableMakerPanelProps> = ({ onSwitchMode }
               className="px-3.5 py-1.5 rounded-lg text-xs font-extrabold uppercase tracking-wide transition-all flex items-center gap-1.5 text-stone-600 hover:text-stone-900 cursor-pointer"
             >
               <span>Player Stats</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                if (onSwitchMode) onSwitchMode('team_stats');
+              }}
+              className="px-3.5 py-1.5 rounded-lg text-xs font-extrabold uppercase tracking-wide transition-all flex items-center gap-1.5 text-stone-600 hover:text-stone-900 cursor-pointer"
+            >
+              <span>Team Stats</span>
             </button>
           </div>
         </div>
