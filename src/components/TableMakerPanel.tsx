@@ -268,12 +268,67 @@ export const TableMakerPanel: React.FC<TableMakerPanelProps> = ({ onSwitchMode }
     return () => window.removeEventListener('resize', updateScale);
   }, []);
 
-  // Fetch standings from ESPN API
+  // Fetch standings from FotMob live API (fallback to ESPN)
   const fetchStandings = async (leagueId: string) => {
     setIsLoading(true);
     setFetchError(null);
 
+    const getZone = (rankNum: number, totalTeams: number): { zoneColor?: string; zoneDescription?: string } => {
+      if (leagueId === 'eng.1' || leagueId === 'esp.1' || leagueId === 'ita.1') {
+        if (rankNum <= 4) return { zoneColor: '#00E887', zoneDescription: 'Champions League' };
+        if (rankNum === 5) return { zoneColor: '#FB923C', zoneDescription: 'Europa League' };
+        if (rankNum >= totalTeams - 2) return { zoneColor: '#EF4444', zoneDescription: 'Relegation Zone' };
+      } else if (leagueId === 'ger.1') {
+        if (rankNum <= 4) return { zoneColor: '#00E887', zoneDescription: 'Champions League' };
+        if (rankNum === 5) return { zoneColor: '#FB923C', zoneDescription: 'Europa League' };
+        if (rankNum === 16) return { zoneColor: '#F59E0B', zoneDescription: 'Playoff' };
+        if (rankNum >= 17) return { zoneColor: '#EF4444', zoneDescription: 'Relegation Zone' };
+      } else if (leagueId === 'ind.1') {
+        if (rankNum <= 2) return { zoneColor: '#00E887', zoneDescription: 'Semi-Finals' };
+        if (rankNum <= 6) return { zoneColor: '#38BDF8', zoneDescription: 'Knockouts' };
+      }
+      return {};
+    };
+
     try {
+      // Primary: FotMob live standings (updates immediately after matches)
+      const fmRes = await fetch(`/api/live/table?league=${encodeURIComponent(leagueId)}`);
+      if (fmRes.ok) {
+        const fmData = (await fmRes.json()) as any;
+        if (fmData?.success && Array.isArray(fmData.rows) && fmData.rows.length > 0) {
+          const totalTeams = fmData.rows.length;
+          const parsed: StandingsRow[] = fmData.rows.map((r: any, idx: number) => {
+            const rankNum = Number(r.rank) || idx + 1;
+            const zone = getZone(rankNum, totalTeams);
+            const cleanedName = shortenClubName(r.name || r.shortName || 'Club');
+            return {
+              rank: rankNum,
+              team: {
+                id: String(r.teamId || idx),
+                name: r.name || 'Club',
+                displayName: cleanedName,
+                shortDisplayName: r.shortName || cleanedName,
+                abbreviation: (r.shortName || cleanedName).slice(0, 3).toUpperCase(),
+                logo: r.logo || '',
+              },
+              p: Number(r.p) || 0,
+              w: Number(r.w) || 0,
+              d: Number(r.d) || 0,
+              l: Number(r.l) || 0,
+              pts: Number(r.pts) || 0,
+              selected: true,
+              zoneColor: zone.zoneColor || r.qualColor,
+              zoneDescription: zone.zoneDescription,
+            };
+          });
+          parsed.sort((a, b) => a.rank - b.rank);
+          setRows(parsed);
+          showNotice(`${currentLeague.name} Live Table (FotMob) lak fel a ni e! (${parsed.length} teams)`);
+          return;
+        }
+      }
+
+      // Fallback: ESPN standings API
       const res = await fetch(`https://site.api.espn.com/apis/v2/sports/soccer/${leagueId}/standings`);
       if (!res.ok) {
         throw new Error(`HTTP ${res.status} from ESPN standings API`);
@@ -282,7 +337,7 @@ export const TableMakerPanel: React.FC<TableMakerPanelProps> = ({ onSwitchMode }
       const rawEntries = data?.children?.[0]?.standings?.entries || [];
 
       if (rawEntries.length === 0) {
-        throw new Error('ESPN table data a la in-update lo a nih hmel.');
+        throw new Error('Table data a la in-update lo a nih hmel.');
       }
 
       const totalTeams = rawEntries.length;
@@ -300,44 +355,7 @@ export const TableMakerPanel: React.FC<TableMakerPanelProps> = ({ onSwitchMode }
         const lNum = parseInt(statsMap['losses'] ?? '0', 10);
         const ptsNum = parseInt(statsMap['points'] ?? '0', 10);
 
-        // Qualification / Relegation Zone Color
-        let zoneColor: string | undefined;
-        let zoneDescription: string | undefined;
-
-        if (leagueId === 'eng.1' || leagueId === 'esp.1' || leagueId === 'ita.1') {
-          if (rankNum <= 4) {
-            zoneColor = '#00E887'; // Champions League
-            zoneDescription = 'Champions League';
-          } else if (rankNum === 5) {
-            zoneColor = '#FB923C'; // Europa League
-            zoneDescription = 'Europa League';
-          } else if (rankNum >= totalTeams - 2) {
-            zoneColor = '#EF4444'; // Relegation
-            zoneDescription = 'Relegation Zone';
-          }
-        } else if (leagueId === 'ger.1') {
-          if (rankNum <= 4) {
-            zoneColor = '#00E887';
-            zoneDescription = 'Champions League';
-          } else if (rankNum === 5) {
-            zoneColor = '#FB923C';
-            zoneDescription = 'Europa League';
-          } else if (rankNum === 16) {
-            zoneColor = '#F59E0B';
-            zoneDescription = 'Playoff';
-          } else if (rankNum >= 17) {
-            zoneColor = '#EF4444';
-            zoneDescription = 'Relegation Zone';
-          }
-        } else if (leagueId === 'ind.1') {
-          if (rankNum <= 2) {
-            zoneColor = '#00E887'; // ISL Semi-Finals
-            zoneDescription = 'Semi-Finals';
-          } else if (rankNum <= 6) {
-            zoneColor = '#38BDF8'; // ISL Knockouts
-            zoneDescription = 'Knockouts';
-          }
-        }
+        const { zoneColor, zoneDescription } = getZone(rankNum, totalTeams);
 
         const rawTeamName = e.team?.displayName || e.team?.name || 'Club';
         const cleanedName = shortenClubName(rawTeamName);
@@ -369,8 +387,8 @@ export const TableMakerPanel: React.FC<TableMakerPanelProps> = ({ onSwitchMode }
       setRows(parsed);
       showNotice(`${currentLeague.name} Table lak fel a ni e! (${parsed.length} teams)`);
     } catch (err: any) {
-      console.error('ESPN Standings error:', err);
-      setFetchError(err.message || 'Error fetching standings from ESPN');
+      console.error('Standings error:', err);
+      setFetchError(err.message || 'Error fetching standings');
     } finally {
       setIsLoading(false);
     }
@@ -574,7 +592,7 @@ export const TableMakerPanel: React.FC<TableMakerPanelProps> = ({ onSwitchMode }
                 <span>1. Select League</span>
               </h3>
               <span className="text-[11px] font-bold text-stone-600 bg-stone-100 px-2.5 py-0.5 rounded-full border border-stone-200">
-                Live ESPN Standings
+                Live FotMob Standings
               </span>
             </div>
 
@@ -615,7 +633,7 @@ export const TableMakerPanel: React.FC<TableMakerPanelProps> = ({ onSwitchMode }
             >
               <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />
               <span>
-                {isLoading ? 'ESPN Standings Lakkhawm Mek A Ni...' : 'Refresh Standings Table (ESPN)'}
+                {isLoading ? 'Live Standings Lakkhawm Mek A Ni...' : 'Refresh Standings Table (FotMob)'}
               </span>
             </button>
             {fetchError && (
