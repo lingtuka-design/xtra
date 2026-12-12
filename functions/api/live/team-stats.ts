@@ -183,10 +183,17 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
       );
     }
 
-    // Mode 2: Search FotMob matches
+    // Mode 2: Search FotMob matches (single team -> last 3 matches; "A vs B" -> exact match)
     if (search) {
+      const isVsQuery = /\bvs\.?\b|\bv\b|\s-\s/i.test(search);
+      const cleanedQuery = search
+        .replace(/\bvs\.?\b/gi, ' ')
+        .replace(/\s+-\s+/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+
       const suggestRes = await fetch(
-        `https://www.fotmob.com/api/data/search/suggest?term=${encodeURIComponent(search)}&lang=en`,
+        `https://www.fotmob.com/api/data/search/suggest?term=${encodeURIComponent(cleanedQuery)}&lang=en`,
         { headers: BROWSER_HEADERS }
       );
       if (!suggestRes.ok) {
@@ -197,12 +204,16 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
       }
 
       const groups = (await suggestRes.json()) as any[];
+      let topTeam: { id: string; name: string } | null = null;
       const seen = new Set<string>();
       const matches: any[] = [];
 
       if (Array.isArray(groups)) {
         for (const g of groups) {
           for (const s of g?.suggestions || []) {
+            if (!topTeam && s?.type === 'team' && s?.id) {
+              topTeam = { id: String(s.id), name: String(s.name || 'team') };
+            }
             if (s?.type !== 'match' || !s?.id) continue;
             const id = String(s.id);
             if (seen.has(id)) continue;
@@ -228,15 +239,63 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
         }
       }
 
-      // Sort closest to now (live/recent first)
+      // If single team search (not "A vs B"), fetch team's last 3 started/finished matches
+      if (!isVsQuery && topTeam) {
+        try {
+          const slug = topTeam.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'team';
+          const teamRes = await fetch(`https://www.fotmob.com/teams/${topTeam.id}/overview/${slug}`, {
+            headers: {
+              'User-Agent': BROWSER_HEADERS['User-Agent'],
+              Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+              'Accept-Language': 'en-US,en;q=0.9',
+            },
+          });
+          if (teamRes.ok) {
+            const teamHtml = await teamRes.text();
+            const ndMatch = teamHtml.match(/<script\s+id="__NEXT_DATA__"[^>]*>([\s\S]*?)<\/script>/i);
+            if (ndMatch?.[1]) {
+              const teamNd = JSON.parse(ndMatch[1]) as any;
+              const fbObj = teamNd?.props?.pageProps?.fallback || {};
+              const teamKey = fbObj[`team-${topTeam.id}`] ? `team-${topTeam.id}` : Object.keys(fbObj).find((k) => k.startsWith('team-'));
+              const allFixtures: any[] = teamKey ? (fbObj[teamKey]?.fixtures?.allFixtures?.fixtures || []) : [];
+              const played = allFixtures
+                .filter((m) => m?.id && (m?.status?.finished || m?.status?.started))
+                .sort((a, b) => new Date(b?.status?.utcTime || 0).getTime() - new Date(a?.status?.utcTime || 0).getTime())
+                .slice(0, 3);
+
+              if (played.length > 0) {
+                const recent = played.map((m) => ({
+                  id: String(m.id),
+                  homeTeam: String(m.home?.name || 'Home'),
+                  awayTeam: String(m.away?.name || 'Away'),
+                  homeLogo: m.home?.id ? `https://images.fotmob.com/image_resources/logo/teamlogo/${m.home.id}.png` : '',
+                  awayLogo: m.away?.id ? `https://images.fotmob.com/image_resources/logo/teamlogo/${m.away.id}.png` : '',
+                  leagueName: String(m.tournament?.name || ''),
+                  matchDate: String(m.status?.utcTime || ''),
+                  scoreStr: m.status?.scoreStr ? String(m.status.scoreStr) : '',
+                  finished: Boolean(m.status?.finished),
+                  started: Boolean(m.status?.started),
+                  statusShort: String(m.status?.reason?.short || (m.status?.finished ? 'FT' : m.status?.started ? 'LIVE' : '')),
+                }));
+                return Response.json({ success: true, mode: 'team_recent', team: topTeam.name, matches: recent });
+              }
+            }
+          }
+        } catch {}
+      }
+
+      // Sort "A vs B" / fallback results: started/finished closest to now first
       const nowMs = Date.now();
       matches.sort((a, b) => {
+        const aPlayed = a.finished || a.started ? 1 : 0;
+        const bPlayed = b.finished || b.started ? 1 : 0;
+        if (aPlayed !== bPlayed) return bPlayed - aPlayed;
         const aDiff = a.matchDate ? Math.abs(nowMs - new Date(a.matchDate).getTime()) : Number.MAX_SAFE_INTEGER;
         const bDiff = b.matchDate ? Math.abs(nowMs - new Date(b.matchDate).getTime()) : Number.MAX_SAFE_INTEGER;
         return aDiff - bDiff;
       });
 
-      return Response.json({ success: true, matches: matches.slice(0, 12) });
+      return Response.json({ success: true, matches: matches.slice(0, 6) });
     }
 
     return Response.json(
