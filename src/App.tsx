@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, Suspense } from 'react';
 import { Header } from './components/Header';
 import { PostCard } from './components/PostCard';
 import { ImageModal } from './components/ImageModal';
@@ -12,6 +12,10 @@ import { PlayerLeadersPanel } from './components/PlayerLeadersPanel';
 import { TeamStatsPanel } from './components/TeamStatsPanel';
 import { Q2Panel } from './components/Q2Panel';
 import { LoginModal } from './components/LoginModal';
+
+const FantasyPanel = React.lazy(() =>
+  import('./components/fantasy/FantasyPanel').then((m) => ({ default: m.FantasyPanel }))
+);
 import { AnalyticsModal } from './components/AnalyticsModal';
 import { Post } from './types';
 import { Search, AlertCircle, ArrowUp, Clock, PenSquare, Radio, Sparkles, Moon, Flame } from 'lucide-react';
@@ -34,7 +38,7 @@ export default function App() {
   const [loading, setLoading] = useState<boolean>(true);
   const [selectedImage, setSelectedImage] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState<string>('');
-  const [activeTab, setActiveTab] = useState<'create' | 'live' | 'queue' | 'graphic' | 'q2'>('create');
+  const [activeTab, setActiveTab] = useState<'create' | 'live' | 'queue' | 'graphic' | 'q2' | 'fantasy'>('create');
   const [graphicMode, setGraphicMode] = useState<'stats' | 'fixtures' | 'results' | 'table' | 'players' | 'team_stats'>('stats');
   const [showScrollTop, setShowScrollTop] = useState<boolean>(false);
   const [showAnalyticsModal, setShowAnalyticsModal] = useState<boolean>(false);
@@ -361,11 +365,13 @@ export default function App() {
         currentUser={currentUser}
         onLogout={handleLogout}
         onOpenAnalytics={() => setShowAnalyticsModal(true)}
+        onOpenFantasy={() => setActiveTab((prev) => (prev === 'fantasy' ? 'create' : 'fantasy'))}
+        isFantasyActive={activeTab === 'fantasy'}
       />
 
       <div className="flex-1 max-w-5xl w-full mx-auto px-2 sm:px-4 py-4 sm:py-6">
         {/* Main Column */}
-        <main className={`flex-1 min-w-0 w-full mx-auto ${activeTab === 'graphic' ? 'max-w-5xl' : 'max-w-2xl'}`}>
+        <main className={`flex-1 min-w-0 w-full mx-auto ${activeTab === 'graphic' || activeTab === 'fantasy' ? 'max-w-5xl' : 'max-w-2xl'}`}>
           {/* Top Primary Tabs (sticky below header on desktop, normal scroll on mobile) */}
           <div className="flex items-center gap-1.5 p-1 bg-[#EFECE6]/95 backdrop-blur-md border border-stone-300/80 rounded-2xl mb-3.5 text-xs font-bold uppercase tracking-wide overflow-x-auto no-scrollbar md:sticky md:top-[72px] md:z-20 md:shadow-sm">
             {/* 1. CREATE POST */}
@@ -455,8 +461,18 @@ export default function App() {
             </button>
           </div>
 
-          {/* Conditional: Graphic Panel vs Create Post vs Live Matches vs Q2 vs Queue Views */}
-          {activeTab === 'live' ? (
+          {/* Conditional: Fantasy vs Graphic Panel vs Create Post vs Live Matches vs Q2 vs Queue Views */}
+          {activeTab === 'fantasy' ? (
+            <Suspense
+              fallback={
+                <div className="bg-white border border-stone-200 rounded-2xl p-8 text-center text-xs font-semibold text-stone-500">
+                  Loading Fantasy League...
+                </div>
+              }
+            >
+              <FantasyPanel currentUsername={currentUser?.username || 'admin'} />
+            </Suspense>
+          ) : activeTab === 'live' ? (
             <LiveMatchesPanel />
           ) : activeTab === 'q2' ? (
             <Q2Panel

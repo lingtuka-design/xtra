@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Zap, RefreshCw, Radio, Download, LogOut, User, TrendingUp } from 'lucide-react';
+import { Zap, RefreshCw, Radio, Download, LogOut, User, TrendingUp, Trophy } from 'lucide-react';
 
 interface HeaderProps {
   onRefresh: () => void;
@@ -8,6 +8,8 @@ interface HeaderProps {
   currentUser?: { username: string } | null;
   onLogout?: () => void;
   onOpenAnalytics?: () => void;
+  onOpenFantasy?: () => void;
+  isFantasyActive?: boolean;
 }
 
 export const Header: React.FC<HeaderProps> = ({
@@ -17,6 +19,8 @@ export const Header: React.FC<HeaderProps> = ({
   currentUser,
   onLogout,
   onOpenAnalytics,
+  onOpenFantasy,
+  isFantasyActive,
 }) => {
   const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
 
@@ -67,6 +71,22 @@ export const Header: React.FC<HeaderProps> = ({
 
         {/* Status & Refresh Button */}
         <div className="flex items-center gap-2 sm:gap-3">
+          {/* Fantasy League Prototype Menu (right before Page Analytics) */}
+          {onOpenFantasy && (
+            <button
+              onClick={onOpenFantasy}
+              className={`flex items-center gap-1.5 font-bold text-xs px-3 py-1.5 rounded-full shadow-2xs hover:shadow-xs transition-all cursor-pointer border ${
+                isFantasyActive
+                  ? 'bg-[#06398A] text-white border-[#06398A]'
+                  : 'bg-blue-50 hover:bg-blue-100 border-blue-200 text-[#06398A]'
+              }`}
+              title="Inkhel Xtra Fantasy League (Prototype)"
+            >
+              <Trophy className={`w-3.5 h-3.5 ${isFantasyActive ? 'text-amber-300' : 'text-[#06398A]'}`} />
+              <span>Fantasy</span>
+            </button>
+          )}
+
           {/* Menu button right before Auto Drip */}
           {onOpenAnalytics && (
             <button
