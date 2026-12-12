@@ -435,6 +435,15 @@ export const TableMakerPanel: React.FC<TableMakerPanelProps> = ({ onSwitchMode }
     setRows((prev) => prev.map((r) => ({ ...r, selected: select })));
   };
 
+  const proxyImg = (url?: string) => {
+    if (!url) return '';
+    if (url.startsWith('/') || url.startsWith('data:')) return url;
+    if (url.startsWith('https://xtra-byd.pages.dev/')) {
+      return url.replace('https://xtra-byd.pages.dev', '');
+    }
+    return `/api/proxy-image?url=${encodeURIComponent(url)}`;
+  };
+
   // 1-Click HD Download using html-to-image
   const handleDownloadHd = async () => {
     if (!cardRef.current) return;
@@ -471,7 +480,11 @@ export const TableMakerPanel: React.FC<TableMakerPanelProps> = ({ onSwitchMode }
     setIsDownloading(true);
 
     try {
-      const dataUrl = await toPng(cardRef.current, { pixelRatio: 2 });
+      const dataUrl = await toPng(cardRef.current, {
+        pixelRatio: 2,
+        includeQueryParams: true,
+        cacheBust: false,
+      });
       const res = await fetch(dataUrl);
       const blob = await res.blob();
       await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
@@ -953,8 +966,9 @@ export const TableMakerPanel: React.FC<TableMakerPanelProps> = ({ onSwitchMode }
 
                     <div className="inline-flex items-center gap-2.5 px-5 py-1.5 rounded-full bg-[#041C48]/80 border border-white/20 shadow-md mb-2">
                       <img
-                        src={currentLeague.logo}
+                        src={proxyImg(currentLeague.logo)}
                         alt={currentLeague.name}
+                        crossOrigin="anonymous"
                         className="h-6 w-auto object-contain"
                       />
                       <span className="text-[14px] font-black uppercase tracking-widest text-white">
@@ -1043,8 +1057,9 @@ export const TableMakerPanel: React.FC<TableMakerPanelProps> = ({ onSwitchMode }
                                 {row.team.logo ? (
                                   <div className="w-11 h-11 rounded-xl bg-white p-1 flex items-center justify-center shadow-sm flex-shrink-0">
                                     <img
-                                      src={row.team.logo}
+                                      src={proxyImg(row.team.logo)}
                                       alt={row.team.displayName}
+                                      crossOrigin="anonymous"
                                       className="w-9 h-9 object-contain"
                                     />
                                   </div>
