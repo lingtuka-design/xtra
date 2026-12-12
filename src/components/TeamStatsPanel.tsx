@@ -728,27 +728,27 @@ export const TeamStatsPanel: React.FC<TeamStatsPanelProps> = ({ onSwitchMode }) 
                   </div>
 
                   {/* Football Pitch Area */}
-                  <div style={{ position: 'relative', width: `${CARD_WIDTH}px`, height: '620px', backgroundColor: bgMain }}>
+                  <div style={{ position: 'relative', width: `${CARD_WIDTH}px`, height: '660px', backgroundColor: bgMain }}>
                     {/* Pitch Lines SVG */}
                     <svg
-                      viewBox="0 0 1080 620"
+                      viewBox="0 0 1080 660"
                       style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', pointerEvents: 'none' }}
                     >
                       {/* Outer pitch border */}
-                      <rect x="20" y="16" width="1040" height="588" fill="none" stroke={lineStroke} strokeWidth="2.5" />
+                      <rect x="20" y="16" width="1040" height="628" fill="none" stroke={lineStroke} strokeWidth="2.5" />
                       {/* Halfway line */}
-                      <line x1="540" y1="16" x2="540" y2="604" stroke={lineStroke} strokeWidth="2.5" />
+                      <line x1="540" y1="16" x2="540" y2="644" stroke={lineStroke} strokeWidth="2.5" />
                       {/* Center circle & spot */}
-                      <circle cx="540" cy="310" r="78" fill="none" stroke={lineStroke} strokeWidth="2.5" />
-                      <circle cx="540" cy="310" r="4" fill={lineStroke} />
+                      <circle cx="540" cy="330" r="82" fill="none" stroke={lineStroke} strokeWidth="2.5" />
+                      <circle cx="540" cy="330" r="4" fill={lineStroke} />
                       {/* Left penalty box */}
-                      <rect x="20" y="150" width="150" height="320" fill="none" stroke={lineStroke} strokeWidth="2.5" />
-                      <rect x="20" y="220" width="54" height="180" fill="none" stroke={lineStroke} strokeWidth="2.5" />
-                      <circle cx="122" cy="310" r="3.5" fill={lineStroke} />
+                      <rect x="20" y="165" width="150" height="330" fill="none" stroke={lineStroke} strokeWidth="2.5" />
+                      <rect x="20" y="235" width="54" height="190" fill="none" stroke={lineStroke} strokeWidth="2.5" />
+                      <circle cx="122" cy="330" r="3.5" fill={lineStroke} />
                       {/* Right penalty box */}
-                      <rect x="910" y="150" width="150" height="320" fill="none" stroke={lineStroke} strokeWidth="2.5" />
-                      <rect x="1006" y="220" width="54" height="180" fill="none" stroke={lineStroke} strokeWidth="2.5" />
-                      <circle cx="958" cy="310" r="3.5" fill={lineStroke} />
+                      <rect x="910" y="165" width="150" height="330" fill="none" stroke={lineStroke} strokeWidth="2.5" />
+                      <rect x="1006" y="235" width="54" height="190" fill="none" stroke={lineStroke} strokeWidth="2.5" />
+                      <circle cx="958" cy="330" r="3.5" fill={lineStroke} />
                     </svg>
 
                     {/* Render Home & Away Starters */}

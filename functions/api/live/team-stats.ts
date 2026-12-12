@@ -40,16 +40,16 @@ function parseTeamBlock(t: any, isAway: boolean) {
       p?.substitutionEvents?.find((e: any) => e?.type === 'subOut')?.time ||
       null;
 
-    // horizontalLayout x: 0..1 across full pitch (home ~0.06..0.46, away ~0.54..0.94)
+    // FotMob provides horizontalLayout x in [0.1 .. 0.87] independently for EACH team (GK=0.1, ST=0.87).
+    // Map Home into LEFT half [0.02 .. 0.48] and Away (mirrored X & Y) into RIGHT half [0.52 .. 0.98].
     const hl = p?.horizontalLayout || {};
     const vl = p?.verticalLayout || {};
 
-    let hx = typeof hl.x === 'number' ? hl.x : isAway ? 0.75 : 0.25;
-    let hy = typeof hl.y === 'number' ? hl.y : 0.5;
+    const rawX = typeof hl.x === 'number' ? hl.x : 0.5;
+    const rawY = typeof hl.y === 'number' ? hl.y : 0.5;
 
-    // Ensure away sits on right half and home on left half
-    if (!isAway && hx > 0.5) hx = 1 - hx;
-    if (isAway && hx < 0.5) hx = 1 - hx;
+    const hx = isAway ? 0.98 - rawX * 0.46 : 0.02 + rawX * 0.46;
+    const hy = isAway ? 0.06 + (1 - rawY) * 0.88 : 0.06 + rawY * 0.88;
 
     return {
       id: p?.id ? String(p.id) : '',
