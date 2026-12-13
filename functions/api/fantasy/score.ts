@@ -9,6 +9,67 @@ import {
 
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36';
 
+function getCurrentWeekendWindow(): { startMs: number; endMs: number; label: string } {
+  const IST_OFFSET_MS = 5.5 * 60 * 60 * 1000;
+  const istNow = new Date(Date.now() + IST_OFFSET_MS);
+  const dow = istNow.getUTCDay(); // 0=Sun, 1=Mon, ..., 5=Fri, 6=Sat
+
+  let daysBack = 0;
+  if (dow >= 5) daysBack = dow - 5;
+  else if (dow === 0) daysBack = 2;
+  else if (dow === 1) daysBack = 3;
+  else daysBack = dow + 2; // Tue/Wed/Thu -> previous weekend's Friday
+
+  const friIstMidnightUtcMs =
+    Date.UTC(istNow.getUTCFullYear(), istNow.getUTCMonth(), istNow.getUTCDate() - daysBack, 0, 0, 0, 0) -
+    IST_OFFSET_MS;
+  const endMs = friIstMidnightUtcMs + 4 * 24 * 60 * 60 * 1000; // Covers Fri 00:00 IST -> Mon 23:59:59 IST
+
+  const fmt = (ms: number) => {
+    const d = new Date(ms + IST_OFFSET_MS);
+    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    return `${months[d.getUTCMonth()]} ${d.getUTCDate()}`;
+  };
+
+  return {
+    startMs: friIstMidnightUtcMs,
+    endMs,
+    label: `${fmt(friIstMidnightUtcMs)} – ${fmt(endMs - 1000)} (Fri–Mon IST)`,
+  };
+}
+
+async function recalculateAllSquadTotals(db: D1Database): Promise<void> {
+  const squadsRes = await db.prepare(`SELECT username, player_ids, captain_id FROM fantasy_squads`).all<any>();
+  const squadUpdates: D1PreparedStatement[] = [];
+  for (const sq of squadsRes.results || []) {
+    let pids: number[] = [];
+    try {
+      pids = JSON.parse(sq.player_ids || '[]');
+    } catch {
+      pids = [];
+    }
+    if (pids.length === 0) continue;
+    const ph = pids.map(() => '?').join(',');
+    const ptsRes = await db
+      .prepare(`SELECT player_id, points FROM fantasy_scores WHERE player_id IN (${ph})`)
+      .bind(...pids)
+      .all<{ player_id: number; points: number }>();
+
+    const total = (ptsRes.results || []).reduce((acc, r) => {
+      return acc + (r.player_id === sq.captain_id ? r.points * 2 : r.points);
+    }, 0);
+
+    squadUpdates.push(
+      db
+        .prepare(`UPDATE fantasy_squads SET total_points = ?, updated_at = CURRENT_TIMESTAMP WHERE username = ?`)
+        .bind(total, sq.username)
+    );
+  }
+  if (squadUpdates.length > 0) {
+    await db.batch(squadUpdates);
+  }
+}
+
 function extractPlayerStat(statsArr: any[] | undefined, keys: string[]): number {
   if (!Array.isArray(statsArr)) return 0;
   for (const section of statsArr) {
@@ -55,8 +116,10 @@ export const onRequestGet: PagesFunction<FantasyEnv> = async ({ env }) => {
       `).all(),
     ]);
 
+    const win = getCurrentWeekendWindow();
     return Response.json({
       success: true,
+      windowLabel: win.label,
       topPlayers: topRes.results || [],
       leaderboard: leaderboardRes.results || [],
       syncedMatches: matchesRes.results || [],
@@ -86,14 +149,29 @@ export const onRequestPost: PagesFunction<FantasyEnv> = async ({ request, env })
     const teamFb = teamData?.props?.pageProps?.fallback?.[`team-${club.id}`];
     const allFixtures: any[] = teamFb?.fixtures?.allFixtures?.fixtures || [];
 
+    const win = getCurrentWeekendWindow();
     const now = Date.now();
     const finished = allFixtures
-      .filter((f) => f?.status?.finished && new Date(f?.status?.utcTime || 0).getTime() <= now + 3600_000)
+      .filter((f) => {
+        if (!f?.status?.finished) return false;
+        const t = new Date(f?.status?.utcTime || 0).getTime();
+        return t >= win.startMs && t < win.endMs && t <= now + 3600_000;
+      })
       .sort((a, b) => new Date(b.status.utcTime).getTime() - new Date(a.status.utcTime).getTime());
 
     const latest = finished[0];
     if (!latest?.id) {
-      return Response.json({ success: false, error: `No finished match found for ${club.shortName}` }, { status: 404 });
+      // Clear any previous/midweek points for this club so unplayed weekend teams sit at 0 pts
+      await env.DB.prepare(`DELETE FROM fantasy_scores WHERE club_id = ?`).bind(club.id).run();
+      await recalculateAllSquadTotals(env.DB);
+      return Response.json({
+        success: true,
+        club: club.shortName,
+        match: null,
+        scoredPlayers: 0,
+        windowLabel: win.label,
+        message: `${club.shortName} haven't finished a match in ${win.label} yet (0 pts).`,
+      });
     }
 
     const matchPageUrl = latest.pageUrl
@@ -237,42 +315,15 @@ export const onRequestPost: PagesFunction<FantasyEnv> = async ({ request, env })
       scoredCount++;
     }
 
+    // Replace old scores for this club with this weekend's match
+    await env.DB.prepare(`DELETE FROM fantasy_scores WHERE club_id = ?`).bind(club.id).run();
+
     for (let i = 0; i < stmts.length; i += 50) {
       await env.DB.batch(stmts.slice(i, i + 50));
     }
 
     // Recalculate total_points for all saved squads
-    const squadsRes = await env.DB.prepare(`SELECT username, player_ids, captain_id FROM fantasy_squads`).all<any>();
-    const squadUpdates: D1PreparedStatement[] = [];
-    for (const sq of squadsRes.results || []) {
-      let pids: number[] = [];
-      try {
-        pids = JSON.parse(sq.player_ids || '[]');
-      } catch {
-        pids = [];
-      }
-      if (pids.length === 0) continue;
-      const ph = pids.map(() => '?').join(',');
-      const ptsRes = await env.DB.prepare(
-        `SELECT player_id, points FROM fantasy_scores WHERE player_id IN (${ph})`
-      )
-        .bind(...pids)
-        .all<{ player_id: number; points: number }>();
-
-      const total = (ptsRes.results || []).reduce((acc, r) => {
-        return acc + (r.player_id === sq.captain_id ? r.points * 2 : r.points);
-      }, 0);
-
-      squadUpdates.push(
-        env.DB.prepare(`UPDATE fantasy_squads SET total_points = ?, updated_at = CURRENT_TIMESTAMP WHERE username = ?`).bind(
-          total,
-          sq.username
-        )
-      );
-    }
-    if (squadUpdates.length > 0) {
-      await env.DB.batch(squadUpdates);
-    }
+    await recalculateAllSquadTotals(env.DB);
 
     return Response.json({
       success: true,

@@ -122,6 +122,7 @@ export const FantasyPanel: React.FC<{ currentUsername?: string }> = ({
   const [topPlayers, setTopPlayers] = useState<FantasyPlayer[]>([]);
   const [leaderboard, setLeaderboard] = useState<LeaderboardEntry[]>([]);
   const [syncedMatches, setSyncedMatches] = useState<SyncedMatch[]>([]);
+  const [windowLabel, setWindowLabel] = useState<string>('Weekend (Fri–Mon IST)');
 
   const showToast = (msg: string) => {
     setToast(msg);
@@ -157,6 +158,7 @@ export const FantasyPanel: React.FC<{ currentUsername?: string }> = ({
         setTopPlayers(scoreJson.topPlayers || []);
         setLeaderboard(scoreJson.leaderboard || []);
         setSyncedMatches(scoreJson.syncedMatches || []);
+        if (scoreJson.windowLabel) setWindowLabel(scoreJson.windowLabel);
       }
     } catch (err: any) {
       setError(err?.message || 'Fantasy data load theih loh');
@@ -796,7 +798,12 @@ export const FantasyPanel: React.FC<{ currentUsername?: string }> = ({
         <div className="space-y-4">
           <div className="bg-white border border-stone-200 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs">
             <div>
-              <h3 className="text-sm font-extrabold text-stone-900">Latest Match Scoring (FotMob)</h3>
+              <h3 className="text-sm font-extrabold text-stone-900 flex items-center gap-2">
+                <span>Weekend Match Scoring (FotMob)</span>
+                <span className="text-[10px] font-bold bg-blue-50 text-[#06398A] border border-blue-200 px-2 py-0.5 rounded-full">
+                  {windowLabel}
+                </span>
+              </h3>
               <p className="text-[11px] text-stone-500">
                 Goal (GK/DEF +6, MID +5, FWD +4) • Assist +3 • Clean sheet +4 • Rating 8.0+ (+3) • YC -1 / RC -3
               </p>
