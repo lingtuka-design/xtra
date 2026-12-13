@@ -452,13 +452,17 @@ export const LiveMatchesPanel: React.FC = () => {
         throw new Error(data.error || 'Failed to save photos');
       }
 
-      setMatches((prev) =>
-        prev.map((m) =>
+      setMatches((prev) => {
+        const next = prev.map((m) =>
           m.id === photoModalMatch.id
             ? { ...m, manualHtPhoto: trimmedHt, manualFtPhoto: trimmedFt }
             : m
-        )
-      );
+        );
+        try {
+          localStorage.setItem(LIVE_CACHE_KEY, JSON.stringify({ ts: Date.now(), matches: next }));
+        } catch {}
+        return next;
+      });
 
       setStatusMessage(
         `📷 ${photoModalMatch.shortName || photoModalMatch.name}: HT & FT photo dah fel a ni ta! (Priority 1-ah a hmang nghal ang).`
