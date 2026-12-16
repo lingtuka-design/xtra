@@ -602,6 +602,7 @@ function buildCardImageUrl(options: {
   away: string;
   homeScore?: string;
   awayScore?: string;
+  pen?: string;
   homeLogo?: string;
   awayLogo?: string;
   status: 'HT' | 'FT' | 'LINEUP' | 'GOAL' | 'RED_CARD' | 'RATINGS' | 'STATS' | string;
@@ -631,6 +632,7 @@ function buildCardImageUrl(options: {
   q.set('away', options.away);
   if (options.homeScore !== undefined) q.set('homeScore', options.homeScore);
   if (options.awayScore !== undefined) q.set('awayScore', options.awayScore);
+  if (options.pen) q.set('pen', options.pen);
   const homeLogo = resolveTeamLogo(options.home, options.homeLogo);
   const awayLogo = resolveTeamLogo(options.away, options.awayLogo);
   if (homeLogo) q.set('homeLogo', homeLogo);
@@ -2047,6 +2049,7 @@ async function handlePoll(context: EventContext<Env, any, any>) {
                   away: match.away_team,
                   homeScore: summary.score.home,
                   awayScore: summary.score.away,
+                  pen: isShootoutConcluded && summary.shootout ? `${summary.shootout.home}-${summary.shootout.away}` : undefined,
                   homeLogo: match.home_logo,
                   awayLogo: match.away_logo,
                   status: 'FT',
@@ -2069,6 +2072,7 @@ async function handlePoll(context: EventContext<Env, any, any>) {
                   away: match.away_team,
                   homeScore: summary.score.home,
                   awayScore: summary.score.away,
+                  pen: isShootoutConcluded && summary.shootout ? `${summary.shootout.home}-${summary.shootout.away}` : undefined,
                   homeLogo: match.home_logo,
                   awayLogo: match.away_logo,
                   status: 'FT',

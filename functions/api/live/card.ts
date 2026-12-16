@@ -208,6 +208,7 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
   if (isGoal || isRedCard) {
     const homeScore = url.searchParams.get('homeScore') || '0';
     const awayScore = url.searchParams.get('awayScore') || '0';
+    const penScore = (url.searchParams.get('pen') || '').trim();
     const fallbackWord = isRedCard ? 'RED CARD' : 'GOAL';
     const scorerText = (scorer || fallbackWord).toUpperCase();
     const minuteText = minute ? (minute.includes("'") ? minute : `${minute}'`) : '';
@@ -408,7 +409,10 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
         <div class="crest-card">
           ${homeLogo ? `<img src="${homeLogo}" alt="${home}" />` : '<span style="font-size:48px;">⚽</span>'}
         </div>
-        <div class="score-text">${homeScore}-${awayScore}</div>
+        <div class="score-center">
+          <div class="score-text">${homeScore}-${awayScore}</div>
+          ${penScore ? `<div class="pen-badge">PEN ${penScore}</div>` : ''}
+        </div>
         <div class="crest-card">
           ${awayLogo ? `<img src="${awayLogo}" alt="${away}" />` : '<span style="font-size:48px;">⚽</span>'}
         </div>
@@ -438,6 +442,7 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
   if (isRatings) {
     const homeScore = url.searchParams.get('homeScore') || '0';
     const awayScore = url.searchParams.get('awayScore') || '0';
+    const penScore = (url.searchParams.get('pen') || '').trim();
     const potmRaw = (url.searchParams.get('potm') || '').trim();
 
     const parseRatingItems = (raw: string): { name: string; rating: string }[] => {
@@ -848,6 +853,7 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
     const statsShortLabel = isHtStats ? 'Half Time Stats' : 'Full Time Stats';
     const homeScore = url.searchParams.get('homeScore') || '0';
     const awayScore = url.searchParams.get('awayScore') || '0';
+    const penScore = (url.searchParams.get('pen') || '').trim();
 
     const homePossession = url.searchParams.get('homePossession') || '50%';
     const awayPossession = url.searchParams.get('awayPossession') || '50%';
@@ -1548,6 +1554,7 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
   // SCORECARD MODE (GOAL / HT / FT) - 1:1 Square Modern Template
     const homeScore = url.searchParams.get('homeScore') || '0';
     const awayScore = url.searchParams.get('awayScore') || '0';
+    const penScore = (url.searchParams.get('pen') || '').trim();
     const isHT = rawStatus === 'HT' || rawStatus.includes('HALF');
     const isFT = rawStatus === 'FT' || rawStatus.includes('FULL');
     const isStatusGoal = rawStatus === 'GOAL' || rawStatus.startsWith('GOAL');
@@ -1773,6 +1780,12 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
       max-height: 132px;
       object-fit: contain;
     }
+    .score-center {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
     .score-text {
       font-family: 'Anton', Impact, "Arial Black", sans-serif;
       font-size: 134px;
@@ -1781,6 +1794,19 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
       color: #FFFFFF;
       text-align: center;
       min-width: 185px;
+    }
+    .pen-badge {
+      background: #FACC15;
+      color: #041C48;
+      font-family: 'Inter', -apple-system, sans-serif;
+      font-weight: 900;
+      font-size: 20px;
+      letter-spacing: 1.5px;
+      padding: 6px 18px;
+      border-radius: 999px;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.28);
+      text-transform: uppercase;
+      white-space: nowrap;
     }
     .events-panel {
       width: 100%;
@@ -1886,7 +1912,10 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
         <div class="crest-card">
           ${homeLogo ? `<img src="${homeLogo}" alt="${home}" />` : '<span style="font-size:48px;">⚽</span>'}
         </div>
-        <div class="score-text">${homeScore}-${awayScore}</div>
+        <div class="score-center">
+          <div class="score-text">${homeScore}-${awayScore}</div>
+          ${penScore ? `<div class="pen-badge">PEN ${penScore}</div>` : ''}
+        </div>
         <div class="crest-card">
           ${awayLogo ? `<img src="${awayLogo}" alt="${away}" />` : '<span style="font-size:48px;">⚽</span>'}
         </div>
