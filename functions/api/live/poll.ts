@@ -1484,6 +1484,47 @@ async function handlePoll(context: EventContext<Env, any, any>) {
       if (summary.status.isHalftime && shouldTrackResults) {
         const htEventId = `ht_${match.event_id}`;
         let claimed = false;
+
+        // Guard against ESPN keyEvents lagging behind HT status whistle (e.g. 45+4' goal):
+        // If total header score > goal events found so far, wait up to 120s for ESPN keyEvents to catch up.
+        const headerTotalGoals =
+          (parseInt(summary.score?.home ?? '0', 10) || 0) +
+          (parseInt(summary.score?.away ?? '0', 10) || 0);
+        const currentGoalEvents = (summary.events || []).filter(
+          (ev: any) => !ev.isShootout && (ev.type?.toLowerCase().includes('goal') || ev.scoringPlay)
+        );
+        let htReadyToPost = currentGoalEvents.length >= headerTotalGoals;
+        if (!htReadyToPost) {
+          const alreadyPostedHt = await env.DB.prepare(
+            'SELECT 1 FROM posted_match_events WHERE match_event_id = ?'
+          ).bind(htEventId).first();
+          if (!alreadyPostedHt) {
+            const waitKey = `ht_wait_${match.event_id}`;
+            const waitRow = await env.DB.prepare(
+              'SELECT text FROM posted_match_events WHERE match_event_id = ?'
+            ).bind(waitKey).first<{ text: string }>();
+            const nowMs = Date.now();
+            if (!waitRow) {
+              await env.DB.prepare(
+                'INSERT OR IGNORE INTO posted_match_events (event_id, match_event_id, event_type, minute, text) VALUES (?, ?, ?, ?, ?)'
+              ).bind(match.event_id, waitKey, 'ht_wait', 'HT', String(nowMs)).run();
+              console.log(`[HT Guard] ${match.home_team} vs ${match.away_team}: Header goals (${headerTotalGoals}) > events (${currentGoalEvents.length}). Waiting up to 120s for ESPN keyEvents...`);
+            } else {
+              const firstSeenMs = parseInt(waitRow.text || '0', 10) || nowMs;
+              if (nowMs - firstSeenMs >= 120_000) {
+                console.log(`[HT Guard] Timeout (120s) reached for ${match.home_team} vs ${match.away_team}. Proceeding with HT post.`);
+                htReadyToPost = true;
+              } else {
+                console.log(`[HT Guard] Still waiting (${Math.round((nowMs - firstSeenMs) / 1000)}s/120s) for ESPN keyEvents...`);
+              }
+            }
+          }
+        }
+
+        if (!htReadyToPost) {
+          continue;
+        }
+
         // Photo Selection Hierarchy:
         // Priority 1: User Manual HT Photo (uploaded / pasted by user) ALWAYS takes 1st priority, even if graphic mode is enabled!
         let htPhotoToUse = '';
