@@ -399,7 +399,8 @@ export const ResultsMakerPanel: React.FC<ResultsMakerPanelProps> = ({ onSwitchMo
     try {
       const dataUrl = await toPng(cardRef.current, {
         pixelRatio: 2,
-        cacheBust: true,
+        includeQueryParams: true,
+        cacheBust: false,
         backgroundColor: '#06398A',
       });
       const link = document.createElement('a');

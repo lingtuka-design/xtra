@@ -202,7 +202,8 @@ export const TeamStatsPanel: React.FC<TeamStatsPanelProps> = ({ onSwitchMode }) 
     try {
       const dataUrl = await toPng(cardRef.current, {
         pixelRatio: 2,
-        cacheBust: true,
+        includeQueryParams: true,
+        cacheBust: false,
         backgroundColor: pitchTheme === 'blue' ? '#041C48' : '#06281F',
       });
       const link = document.createElement('a');
