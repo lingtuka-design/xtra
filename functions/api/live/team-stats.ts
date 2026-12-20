@@ -6,6 +6,142 @@ const BROWSER_HEADERS = {
   Accept: 'application/json, text/plain, */*',
 };
 
+interface KnownTeam {
+  id: string;
+  name: string;
+  slug: string;
+  aliases: string[];
+}
+
+const KNOWN_TEAMS: KnownTeam[] = [
+  // Premier League
+  { id: '9825', name: 'Arsenal', slug: 'arsenal', aliases: ['arsenal', 'gunners', 'afc'] },
+  { id: '10260', name: 'Manchester United', slug: 'manchester-united', aliases: ['manchester united', 'man utd', 'man united', 'mufc', 'united'] },
+  { id: '8456', name: 'Manchester City', slug: 'manchester-city', aliases: ['manchester city', 'man city', 'mcfc', 'city'] },
+  { id: '8650', name: 'Liverpool', slug: 'liverpool', aliases: ['liverpool', 'lfc', 'reds'] },
+  { id: '8455', name: 'Chelsea', slug: 'chelsea', aliases: ['chelsea', 'cfc', 'blues'] },
+  { id: '8586', name: 'Tottenham Hotspur', slug: 'tottenham-hotspur', aliases: ['tottenham', 'tottenham hotspur', 'spurs', 'thfc'] },
+  { id: '10261', name: 'Newcastle United', slug: 'newcastle-united', aliases: ['newcastle', 'newcastle united', 'nufc'] },
+  { id: '10252', name: 'Aston Villa', slug: 'aston-villa', aliases: ['aston villa', 'villa', 'avfc'] },
+  { id: '10204', name: 'Brighton & Hove Albion', slug: 'brighton-hove-albion', aliases: ['brighton'] },
+  { id: '8654', name: 'West Ham United', slug: 'west-ham-united', aliases: ['west ham', 'west ham united', 'hammers'] },
+  { id: '8602', name: 'Wolverhampton Wanderers', slug: 'wolverhampton-wanderers', aliases: ['wolves', 'wolverhampton'] },
+  { id: '9879', name: 'Fulham', slug: 'fulham', aliases: ['fulham'] },
+  { id: '9937', name: 'Brentford', slug: 'brentford', aliases: ['brentford'] },
+  { id: '9826', name: 'Crystal Palace', slug: 'crystal-palace', aliases: ['crystal palace', 'palace'] },
+  { id: '8668', name: 'Everton', slug: 'everton', aliases: ['everton'] },
+  { id: '10203', name: 'Nottingham Forest', slug: 'nottingham-forest', aliases: ['nottingham forest', 'nottm forest', 'forest'] },
+  { id: '8678', name: 'AFC Bournemouth', slug: 'afc-bournemouth', aliases: ['bournemouth'] },
+  { id: '8463', name: 'Leeds United', slug: 'leeds-united', aliases: ['leeds', 'leeds united'] },
+  { id: '8191', name: 'Burnley', slug: 'burnley', aliases: ['burnley'] },
+  { id: '8472', name: 'Sunderland', slug: 'sunderland', aliases: ['sunderland'] },
+  { id: '8197', name: 'Leicester City', slug: 'leicester-city', aliases: ['leicester'] },
+  { id: '8466', name: 'Southampton', slug: 'southampton', aliases: ['southampton'] },
+  { id: '9902', name: 'Ipswich Town', slug: 'ipswich-town', aliases: ['ipswich'] },
+  { id: '8669', name: 'Coventry City', slug: 'coventry-city', aliases: ['coventry'] },
+  // La Liga
+  { id: '8633', name: 'Real Madrid', slug: 'real-madrid', aliases: ['real madrid', 'madrid', 'rma'] },
+  { id: '8634', name: 'Barcelona', slug: 'barcelona', aliases: ['barcelona', 'barca', 'fcb'] },
+  { id: '9906', name: 'Atletico Madrid', slug: 'atletico-madrid', aliases: ['atletico madrid', 'atletico', 'atleti'] },
+  { id: '8302', name: 'Sevilla', slug: 'sevilla', aliases: ['sevilla'] },
+  { id: '8315', name: 'Athletic Club', slug: 'athletic-club', aliases: ['athletic club', 'athletic bilbao', 'bilbao'] },
+  { id: '8560', name: 'Real Sociedad', slug: 'real-sociedad', aliases: ['real sociedad', 'sociedad'] },
+  { id: '8603', name: 'Real Betis', slug: 'real-betis', aliases: ['real betis', 'betis'] },
+  { id: '10205', name: 'Villarreal', slug: 'villarreal', aliases: ['villarreal'] },
+  { id: '10267', name: 'Valencia', slug: 'valencia', aliases: ['valencia'] },
+  // Serie A
+  { id: '8636', name: 'Inter', slug: 'inter', aliases: ['inter', 'inter milan', 'internazionale'] },
+  { id: '8564', name: 'AC Milan', slug: 'milan', aliases: ['ac milan', 'milan'] },
+  { id: '9875', name: 'Napoli', slug: 'napoli', aliases: ['napoli'] },
+  { id: '9885', name: 'Juventus', slug: 'juventus', aliases: ['juventus', 'juve'] },
+  { id: '8686', name: 'Roma', slug: 'roma', aliases: ['roma', 'as roma'] },
+  { id: '8543', name: 'Lazio', slug: 'lazio', aliases: ['lazio'] },
+  { id: '8524', name: 'Atalanta', slug: 'atalanta', aliases: ['atalanta'] },
+  // Bundesliga
+  { id: '9823', name: 'Bayern Munich', slug: 'bayern-munich', aliases: ['bayern', 'bayern munich', 'fc bayern'] },
+  { id: '9789', name: 'Borussia Dortmund', slug: 'borussia-dortmund', aliases: ['dortmund', 'borussia dortmund', 'bvb'] },
+  { id: '8178', name: 'Bayer Leverkusen', slug: 'bayer-leverkusen', aliases: ['leverkusen', 'bayer leverkusen'] },
+  { id: '178475', name: 'RB Leipzig', slug: 'rb-leipzig', aliases: ['leipzig', 'rb leipzig'] },
+  { id: '9810', name: 'Eintracht Frankfurt', slug: 'eintracht-frankfurt', aliases: ['frankfurt', 'eintracht'] },
+  { id: '10269', name: 'VfB Stuttgart', slug: 'vfb-stuttgart', aliases: ['stuttgart'] },
+  // Ligue 1 & Europe
+  { id: '9847', name: 'Paris Saint-Germain', slug: 'paris-saint-germain', aliases: ['psg', 'paris', 'paris saint-germain'] },
+  { id: '8592', name: 'Marseille', slug: 'marseille', aliases: ['marseille', 'om'] },
+  { id: '9829', name: 'Monaco', slug: 'monaco', aliases: ['monaco'] },
+  { id: '9748', name: 'Lyon', slug: 'lyon', aliases: ['lyon'] },
+  { id: '8593', name: 'Ajax', slug: 'ajax', aliases: ['ajax'] },
+  { id: '9772', name: 'Benfica', slug: 'benfica', aliases: ['benfica'] },
+  { id: '9773', name: 'FC Porto', slug: 'fc-porto', aliases: ['porto', 'fc porto'] },
+  { id: '9768', name: 'Sporting CP', slug: 'sporting-cp', aliases: ['sporting'] },
+  { id: '9925', name: 'Celtic', slug: 'celtic', aliases: ['celtic'] },
+  { id: '8548', name: 'Rangers', slug: 'rangers', aliases: ['rangers'] },
+  // Global Stars
+  { id: '101918', name: 'Al Nassr', slug: 'al-nassr', aliases: ['al nassr', 'al-nassr', 'nassr'] },
+  { id: '2529', name: 'Al Hilal', slug: 'al-hilal', aliases: ['al hilal', 'al-hilal', 'hilal'] },
+  { id: '960720', name: 'Inter Miami', slug: 'inter-miami-cf', aliases: ['inter miami', 'miami'] },
+  // ISL / Indian Football
+  { id: '165180', name: 'Churchill Brothers', slug: 'churchill-brothers', aliases: ['churchill', 'churchill brothers'] },
+  { id: '578353', name: 'Mohun Bagan SG', slug: 'mohun-bagan-sg', aliases: ['mohun bagan', 'mbsg'] },
+  { id: '578350', name: 'East Bengal', slug: 'east-bengal', aliases: ['east bengal'] },
+  { id: '578349', name: 'Bengaluru FC', slug: 'bengaluru-fc', aliases: ['bengaluru'] },
+  { id: '578352', name: 'FC Goa', slug: 'fc-goa', aliases: ['fc goa', 'goa'] },
+  { id: '578355', name: 'Kerala Blasters', slug: 'kerala-blasters', aliases: ['kerala blasters', 'kerala', 'kbfc'] },
+  { id: '578354', name: 'Mumbai City', slug: 'mumbai-city', aliases: ['mumbai city', 'mumbai'] },
+  { id: '578357', name: 'NorthEast United', slug: 'northeast-united', aliases: ['northeast', 'northeast united', 'neufc'] },
+  { id: '1013426', name: 'Odisha FC', slug: 'odisha-fc', aliases: ['odisha'] },
+  { id: '856625', name: 'Jamshedpur FC', slug: 'jamshedpur-fc', aliases: ['jamshedpur'] },
+  { id: '578351', name: 'Chennaiyin FC', slug: 'chennaiyin-fc', aliases: ['chennaiyin'] },
+];
+
+function findKnownTeam(raw: string): KnownTeam | null {
+  const q = raw.trim().toLowerCase();
+  if (!q) return null;
+  // Exact alias match first
+  for (const t of KNOWN_TEAMS) {
+    if (t.name.toLowerCase() === q || t.aliases.includes(q)) return t;
+  }
+  // Substring match
+  for (const t of KNOWN_TEAMS) {
+    if (t.name.toLowerCase().includes(q) || t.aliases.some((a) => a.includes(q) || (q.length >= 4 && q.includes(a)))) {
+      return t;
+    }
+  }
+  return null;
+}
+
+async function fetchTeamFixtures(team: KnownTeam): Promise<any[]> {
+  const teamRes = await fetch(`https://www.fotmob.com/teams/${team.id}/overview/${team.slug}`, {
+    headers: {
+      'User-Agent': BROWSER_HEADERS['User-Agent'],
+      Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+      'Accept-Language': 'en-US,en;q=0.9',
+    },
+  });
+  if (!teamRes.ok) return [];
+  const teamHtml = await teamRes.text();
+  const ndMatch = teamHtml.match(/<script\s+id="__NEXT_DATA__"[^>]*>([\s\S]*?)<\/script>/i);
+  if (!ndMatch?.[1]) return [];
+  const teamNd = JSON.parse(ndMatch[1]) as any;
+  const fbObj = teamNd?.props?.pageProps?.fallback || {};
+  const teamKey = fbObj[`team-${team.id}`]
+    ? `team-${team.id}`
+    : Object.keys(fbObj).find((k) => k.startsWith('team-'));
+  const allFixtures: any[] = teamKey ? (fbObj[teamKey]?.fixtures?.allFixtures?.fixtures || []) : [];
+  return allFixtures.map((m) => ({
+    id: String(m.id),
+    homeTeam: String(m.home?.name || 'Home'),
+    awayTeam: String(m.away?.name || 'Away'),
+    homeLogo: m.home?.id ? `https://images.fotmob.com/image_resources/logo/teamlogo/${m.home.id}.png` : '',
+    awayLogo: m.away?.id ? `https://images.fotmob.com/image_resources/logo/teamlogo/${m.away.id}.png` : '',
+    leagueName: String(m.tournament?.name || ''),
+    matchDate: String(m.status?.utcTime || ''),
+    scoreStr: m.status?.scoreStr ? String(m.status.scoreStr) : '',
+    finished: Boolean(m.status?.finished),
+    started: Boolean(m.status?.started),
+    statusShort: String(m.status?.reason?.short || (m.status?.finished ? 'FT' : m.status?.started ? 'LIVE' : '')),
+  }));
+}
+
 function shortPlayerLabel(p: any): string {
   const name = String(p?.name || p?.lastName || '').trim();
   const last = String(p?.lastName || '').trim();
@@ -192,110 +328,73 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
         .replace(/\s+/g, ' ')
         .trim();
 
-      const suggestRes = await fetch(
-        `https://www.fotmob.com/api/data/search/suggest?term=${encodeURIComponent(cleanedQuery)}&lang=en`,
-        { headers: BROWSER_HEADERS }
-      );
-      if (!suggestRes.ok) {
-        return Response.json(
-          { success: false, error: `FotMob search returned HTTP ${suggestRes.status}` },
-          { status: suggestRes.status }
-        );
-      }
+      // Avoid Turnstile-gated FotMob /api/data/search/suggest by resolving teams locally
+      // and fetching FotMob SSR /teams/{id}/overview/{slug} pages (HTTP 200 OK).
+      const vsParts = search.split(/\s+(?:vs\.?|v)\s+|\s*-\s*/i).map((p) => p.trim()).filter(Boolean);
 
-      const groups = (await suggestRes.json()) as any[];
-      let topTeam: { id: string; name: string } | null = null;
-      const seen = new Set<string>();
-      const matches: any[] = [];
+      if (isVsQuery && vsParts.length >= 2) {
+        const teamA = findKnownTeam(vsParts[0]);
+        const teamB = findKnownTeam(vsParts[1]);
+        const oppQuery = vsParts[1].toLowerCase();
+        const primaryTeam = teamA || teamB;
+        const targetQuery = teamA ? (teamB ? teamB.name.toLowerCase() : oppQuery) : vsParts[0].toLowerCase();
 
-      if (Array.isArray(groups)) {
-        for (const g of groups) {
-          for (const s of g?.suggestions || []) {
-            if (!topTeam && s?.type === 'team' && s?.id) {
-              topTeam = { id: String(s.id), name: String(s.name || 'team') };
-            }
-            if (s?.type !== 'match' || !s?.id) continue;
-            const id = String(s.id);
-            if (seen.has(id)) continue;
-            seen.add(id);
-            matches.push({
-              id,
-              homeTeam: String(s.homeTeamName || 'Home'),
-              awayTeam: String(s.awayTeamName || 'Away'),
-              homeLogo: s.homeTeamId
-                ? `https://images.fotmob.com/image_resources/logo/teamlogo/${s.homeTeamId}.png`
-                : '',
-              awayLogo: s.awayTeamId
-                ? `https://images.fotmob.com/image_resources/logo/teamlogo/${s.awayTeamId}.png`
-                : '',
-              leagueName: String(s.leagueName || ''),
-              matchDate: String(s.matchDate || ''),
-              scoreStr: s.status?.scoreStr ? String(s.status.scoreStr) : '',
-              finished: Boolean(s.status?.finished),
-              started: Boolean(s.status?.started),
-              statusShort: String(s.status?.reason?.short || (s.status?.finished ? 'FT' : s.status?.started ? 'LIVE' : '')),
-            });
-          }
-        }
-      }
-
-      // If single team search (not "A vs B"), fetch team's last 3 started/finished matches
-      if (!isVsQuery && topTeam) {
-        try {
-          const slug = topTeam.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'team';
-          const teamRes = await fetch(`https://www.fotmob.com/teams/${topTeam.id}/overview/${slug}`, {
-            headers: {
-              'User-Agent': BROWSER_HEADERS['User-Agent'],
-              Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-              'Accept-Language': 'en-US,en;q=0.9',
+        if (!primaryTeam) {
+          return Response.json(
+            {
+              success: false,
+              error: `"${search}" team hming hriat loh a ni. Club lian hming (e.g. Arsenal, Real Madrid, Liverpool) type la.`,
             },
-          });
-          if (teamRes.ok) {
-            const teamHtml = await teamRes.text();
-            const ndMatch = teamHtml.match(/<script\s+id="__NEXT_DATA__"[^>]*>([\s\S]*?)<\/script>/i);
-            if (ndMatch?.[1]) {
-              const teamNd = JSON.parse(ndMatch[1]) as any;
-              const fbObj = teamNd?.props?.pageProps?.fallback || {};
-              const teamKey = fbObj[`team-${topTeam.id}`] ? `team-${topTeam.id}` : Object.keys(fbObj).find((k) => k.startsWith('team-'));
-              const allFixtures: any[] = teamKey ? (fbObj[teamKey]?.fixtures?.allFixtures?.fixtures || []) : [];
-              const played = allFixtures
-                .filter((m) => m?.id && (m?.status?.finished || m?.status?.started))
-                .sort((a, b) => new Date(b?.status?.utcTime || 0).getTime() - new Date(a?.status?.utcTime || 0).getTime())
-                .slice(0, 3);
+            { status: 404 }
+          );
+        }
 
-              if (played.length > 0) {
-                const recent = played.map((m) => ({
-                  id: String(m.id),
-                  homeTeam: String(m.home?.name || 'Home'),
-                  awayTeam: String(m.away?.name || 'Away'),
-                  homeLogo: m.home?.id ? `https://images.fotmob.com/image_resources/logo/teamlogo/${m.home.id}.png` : '',
-                  awayLogo: m.away?.id ? `https://images.fotmob.com/image_resources/logo/teamlogo/${m.away.id}.png` : '',
-                  leagueName: String(m.tournament?.name || ''),
-                  matchDate: String(m.status?.utcTime || ''),
-                  scoreStr: m.status?.scoreStr ? String(m.status.scoreStr) : '',
-                  finished: Boolean(m.status?.finished),
-                  started: Boolean(m.status?.started),
-                  statusShort: String(m.status?.reason?.short || (m.status?.finished ? 'FT' : m.status?.started ? 'LIVE' : '')),
-                }));
-                return Response.json({ success: true, mode: 'team_recent', team: topTeam.name, matches: recent });
-              }
-            }
-          }
-        } catch {}
+        const fixtures = await fetchTeamFixtures(primaryTeam);
+        const nowMs = Date.now();
+        const matched = fixtures
+          .filter((m) => {
+            const h = m.homeTeam.toLowerCase();
+            const a = m.awayTeam.toLowerCase();
+            return (
+              h.includes(targetQuery) ||
+              a.includes(targetQuery) ||
+              (teamB && (h.includes(teamB.name.toLowerCase().split(' ')[0]) || a.includes(teamB.name.toLowerCase().split(' ')[0])))
+            );
+          })
+          .sort((a, b) => {
+            const aPlayed = a.finished || a.started ? 1 : 0;
+            const bPlayed = b.finished || b.started ? 1 : 0;
+            if (aPlayed !== bPlayed) return bPlayed - aPlayed;
+            const aDiff = a.matchDate ? Math.abs(nowMs - new Date(a.matchDate).getTime()) : Number.MAX_SAFE_INTEGER;
+            const bDiff = b.matchDate ? Math.abs(nowMs - new Date(b.matchDate).getTime()) : Number.MAX_SAFE_INTEGER;
+            return aDiff - bDiff;
+          });
+
+        return Response.json({ success: true, mode: 'vs', matches: matched.slice(0, 6) });
       }
 
-      // Sort "A vs B" / fallback results: started/finished closest to now first
-      const nowMs = Date.now();
-      matches.sort((a, b) => {
-        const aPlayed = a.finished || a.started ? 1 : 0;
-        const bPlayed = b.finished || b.started ? 1 : 0;
-        if (aPlayed !== bPlayed) return bPlayed - aPlayed;
-        const aDiff = a.matchDate ? Math.abs(nowMs - new Date(a.matchDate).getTime()) : Number.MAX_SAFE_INTEGER;
-        const bDiff = b.matchDate ? Math.abs(nowMs - new Date(b.matchDate).getTime()) : Number.MAX_SAFE_INTEGER;
-        return aDiff - bDiff;
-      });
+      // Single team search (e.g. "Arsenal") -> return last 3 started/finished matches
+      const topTeam = findKnownTeam(cleanedQuery);
+      if (topTeam) {
+        const fixtures = await fetchTeamFixtures(topTeam);
+        const recent = fixtures
+          .filter((m) => m.id && (m.finished || m.started))
+          .sort((a, b) => new Date(b.matchDate || 0).getTime() - new Date(a.matchDate || 0).getTime())
+          .slice(0, 3);
 
-      return Response.json({ success: true, matches: matches.slice(0, 6) });
+        if (recent.length > 0) {
+          return Response.json({ success: true, mode: 'team_recent', team: topTeam.name, matches: recent });
+        }
+        return Response.json({ success: true, mode: 'team_recent', team: topTeam.name, matches: fixtures.slice(0, 3) });
+      }
+
+      return Response.json(
+        {
+          success: false,
+          error: `"${search}" team hming hmuh a awm lo. Club lian hming (e.g. Arsenal, Man City, Real Madrid, Barcelona) type rawh.`,
+        },
+        { status: 404 }
+      );
     }
 
     return Response.json(
