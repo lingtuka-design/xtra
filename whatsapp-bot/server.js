@@ -447,13 +447,24 @@ async function handleSend(req, res) {
 
     if (imagePayload) {
       console.log(`[WhatsApp Bot] Sending image with caption to ${formattedJid}...`);
-      try {
-        resultMsg = await sock.sendMessage(formattedJid, {
-          image: imagePayload,
-          caption: textContent,
-        });
-      } catch (imgSendErr) {
-        console.warn(`[WhatsApp Bot] Failed sending with image (${imgSendErr.message}). Falling back to text-only send...`);
+      let sentWithImage = false;
+      for (let imgAttempt = 1; imgAttempt <= 2; imgAttempt++) {
+        try {
+          resultMsg = await sock.sendMessage(formattedJid, {
+            image: imagePayload,
+            caption: textContent,
+          });
+          sentWithImage = true;
+          break;
+        } catch (imgSendErr) {
+          console.warn(`[WhatsApp Bot] Image send attempt ${imgAttempt}/2 failed (${imgSendErr.message}).`);
+          if (imgAttempt < 2) {
+            await new Promise((r) => setTimeout(r, 2000));
+          }
+        }
+      }
+      if (!sentWithImage) {
+        console.warn('[WhatsApp Bot] Both image attempts failed. Falling back to text-only send...');
         resultMsg = await sock.sendMessage(formattedJid, {
           text: textContent,
         });

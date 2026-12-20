@@ -41,17 +41,19 @@ export class WhatsAppPoster {
         if (imgRes.ok && (imgRes.headers.get('content-type') || '').startsWith('image/')) {
           let buf = await imgRes.arrayBuffer();
           let attempts = 0;
-          while (buf.byteLength < 25000 && attempts < 4) {
+          while (buf.byteLength < 35000 && attempts < 4) {
             attempts++;
             await new Promise((r) => setTimeout(r, 2000));
             try {
-              const nextRes = await fetch(finalImageUrl);
+              const sep = finalImageUrl.includes('?') ? '&' : '?';
+              const retryUrl = `${finalImageUrl}${sep}wa_r=${attempts}_${Date.now()}`;
+              const nextRes = await fetch(retryUrl);
               if (nextRes.ok && (nextRes.headers.get('content-type') || '').startsWith('image/')) {
                 const nextBuf = await nextRes.arrayBuffer();
                 if (nextBuf.byteLength > buf.byteLength) {
                   buf = nextBuf;
                 }
-                if (buf.byteLength >= 25000) break;
+                if (buf.byteLength >= 35000) break;
               }
             } catch {}
           }
