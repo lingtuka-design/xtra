@@ -27,9 +27,14 @@ export class WhatsAppPoster {
 
     let finalImageUrl = imageUrl || undefined;
 
+    const toCompressedJpegUrl = (url: string): string => {
+      if (!url || !url.startsWith('http') || url.includes('wsrv.nl/')) return url;
+      return `https://wsrv.nl/?url=${encodeURIComponent(url)}&w=1080&output=jpg&q=82`;
+    };
+
     // If imageUrl is a dynamic screenshot card (e.g. image.thum.io), pre-fetch and verify
-    // the rendered PNG bytes in Cloudflare Worker and pass as Base64 data URI to Render.
-    // This prevents Render shared-IP rate limits or slow screenshot drops on WhatsApp Channel!
+    // the rendered image via wsrv.nl compressed JPEG (w=1080, q=82) to cut Render bandwidth by ~80%
+    // while keeping HD sharpness for WhatsApp Channel.
     if (finalImageUrl && (finalImageUrl.includes('image.thum.io') || finalImageUrl.includes('microlink.io') || finalImageUrl.includes('/api/live/card'))) {
       try {
         let imgRes = await fetch(finalImageUrl);
@@ -50,7 +55,28 @@ export class WhatsAppPoster {
               }
             } catch {}
           }
-          if (buf.byteLength >= 15000) {
+          // Try fetching compressed JPEG via wsrv.nl to save ~80% Render outbound bandwidth
+          try {
+            const compressedUrl = toCompressedJpegUrl(finalImageUrl);
+            const compRes = await fetch(compressedUrl);
+            if (compRes.ok && (compRes.headers.get('content-type') || '').startsWith('image/')) {
+              const compBuf = await compRes.arrayBuffer();
+              if (compBuf.byteLength >= 15000) {
+                const bytes = new Uint8Array(compBuf);
+                let binary = '';
+                const chunkSize = 0x8000;
+                for (let i = 0; i < bytes.length; i += chunkSize) {
+                  binary += String.fromCharCode(...bytes.subarray(i, i + chunkSize));
+                }
+                finalImageUrl = `data:image/jpeg;base64,${btoa(binary)}`;
+                console.log(`[WhatsApp Poster] Compressed dynamic graphic to JPEG (${compBuf.byteLength} bytes, was ${buf.byteLength}).`);
+              }
+            }
+          } catch (compErr: any) {
+            console.warn('[WhatsApp Poster] wsrv.nl compression fallback:', compErr.message);
+          }
+          // Fallback to original verified bytes if wsrv.nl failed
+          if (finalImageUrl.startsWith('http') && buf.byteLength >= 15000) {
             const bytes = new Uint8Array(buf);
             let binary = '';
             const chunkSize = 0x8000;
@@ -64,6 +90,9 @@ export class WhatsAppPoster {
       } catch (preErr: any) {
         console.warn('[WhatsApp Poster] Dynamic graphic pre-fetch warning:', preErr.message);
       }
+    } else if (finalImageUrl && finalImageUrl.startsWith('http')) {
+      // Compress regular news/match photos via wsrv.nl (w=1080, q=82 JPEG) before Render fetches them
+      finalImageUrl = toCompressedJpegUrl(finalImageUrl);
     }
 
     const endpoint = `${baseUrl}/send`;
