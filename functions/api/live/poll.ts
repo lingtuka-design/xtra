@@ -201,6 +201,24 @@ function formatMatchScorersDisplay(goalEvents: any[], homeTeamId?: string, awayT
   return '';
 }
 
+// Helper to extract a red card player's name safely from ESPN MatchEvent
+function extractRedCardPlayerName(ev: any): string {
+  let name = (ev?.athleteName || ev?.player || ev?.athlete?.displayName || '').trim();
+  if (!name && ev?.text) {
+    const m1 = ev.text.match(/(?:card to|card:)\s*([^(,]+)/i);
+    const m2 = ev.text.match(/^([^,(]+)\s+(?:red card|sent off)/i);
+    if (m1) name = m1[1].trim();
+    else if (m2) name = m2[1].trim();
+  }
+  return name || 'Player';
+}
+
+function formatRedCardLine(ev: any): string {
+  const name = extractRedCardPlayerName(ev);
+  const m = ev?.minute ? `${String(ev.minute).replace(/'/g, '').trim()}'` : '';
+  return m ? `${name} ${m}` : name;
+}
+
 // Helper to format grouped match red cards: e.g. "(Lisandro Martínez 63')"
 function formatMatchRedCardsDisplay(redEvents: any[], homeTeamId?: string, awayTeamId?: string): string {
   if (!redEvents || redEvents.length === 0) return '';
@@ -208,19 +226,7 @@ function formatMatchRedCardsDisplay(redEvents: any[], homeTeamId?: string, awayT
   const formatTeam = (teamId?: string) => {
     const teamCards = redEvents.filter((ev: any) => (teamId && ev.teamId ? String(ev.teamId) === String(teamId) : true));
     if (teamCards.length === 0) return '';
-    const parts: string[] = [];
-    for (const ev of teamCards) {
-      let name = (ev.athleteName || ev.player || ev.athlete?.displayName || '').trim();
-      if (!name && ev.text) {
-        const m1 = ev.text.match(/(?:card to|card:)\s*([^(,]+)/i);
-        const m2 = ev.text.match(/^([^,(]+)\s+(?:red card|sent off)/i);
-        if (m1) name = m1[1].trim();
-        else if (m2) name = m2[1].trim();
-      }
-      if (!name) name = 'Player';
-      const m = ev.minute ? `${String(ev.minute).replace(/'/g, '').trim()}'` : '';
-      parts.push(m ? `${name} ${m}` : name);
-    }
+    const parts = teamCards.map((ev: any) => formatRedCardLine(ev));
     return parts.length > 0 ? `(${parts.join(', ')})` : '';
   };
 
@@ -1025,11 +1031,11 @@ async function handlePoll(context: EventContext<Env, any, any>) {
               });
               const homeRedCards = redEvents
                 .filter((e: any) => (summary.homeTeamId && e.teamId ? e.teamId === summary.homeTeamId : false))
-                .map((e: any) => `${e.player || e.athlete?.displayName || 'Player'} ${e.minute}`)
+                .map((e: any) => formatRedCardLine(e))
                 .join(',');
               const awayRedCards = redEvents
                 .filter((e: any) => (summary.awayTeamId && e.teamId ? e.teamId === summary.awayTeamId : false))
-                .map((e: any) => `${e.player || e.athlete?.displayName || 'Player'} ${e.minute}`)
+                .map((e: any) => formatRedCardLine(e))
                 .join(',');
 
               const goalCardFb = buildCardImageUrl({
@@ -1640,11 +1646,11 @@ async function handlePoll(context: EventContext<Env, any, any>) {
           const redCardsText = formatMatchRedCardsDisplay(htRedEvents, summary.homeTeamId, summary.awayTeamId);
           const homeRedCards = htRedEvents
             .filter((ev: any) => (summary.homeTeamId && ev.teamId ? ev.teamId === summary.homeTeamId : false))
-            .map((ev: any) => `${ev.player || ev.athlete?.displayName || 'Player'} ${ev.minute}`)
+            .map((ev: any) => formatRedCardLine(ev))
             .join(',');
           const awayRedCards = htRedEvents
             .filter((ev: any) => (summary.awayTeamId && ev.teamId ? ev.teamId === summary.awayTeamId : false))
-            .map((ev: any) => `${ev.player || ev.athlete?.displayName || 'Player'} ${ev.minute}`)
+            .map((ev: any) => formatRedCardLine(ev))
             .join(',');
 
           const fbHT = formatHalfTimePost(
@@ -1929,11 +1935,11 @@ async function handlePoll(context: EventContext<Env, any, any>) {
           const redCardsText = formatMatchRedCardsDisplay(ftRedEvents, summary.homeTeamId, summary.awayTeamId);
           const homeRedCards = ftRedEvents
             .filter((ev: any) => (summary.homeTeamId && ev.teamId ? ev.teamId === summary.homeTeamId : false))
-            .map((ev: any) => `${ev.player || ev.athlete?.displayName || 'Player'} ${ev.minute}`)
+            .map((ev: any) => formatRedCardLine(ev))
             .join(',');
           const awayRedCards = ftRedEvents
             .filter((ev: any) => (summary.awayTeamId && ev.teamId ? ev.teamId === summary.awayTeamId : false))
-            .map((ev: any) => `${ev.player || ev.athlete?.displayName || 'Player'} ${ev.minute}`)
+            .map((ev: any) => formatRedCardLine(ev))
             .join(',');
 
           const isShootoutConcluded = Boolean(summary.shootout?.hasShootout && summary.shootout.isFinal);
