@@ -361,15 +361,24 @@ export const fotmobService = {
       const nowMs = Date.now();
       const MAX_AGE_MS = 72 * 60 * 60 * 1000;
 
-      const teamCandidates = [
-        findKnownTeam(options.homeTeam),
-        findKnownTeam(options.awayTeam),
-      ].filter((t): t is NonNullable<typeof t> => Boolean(t));
+      const homeKnown = findKnownTeam(options.homeTeam);
+      const awayKnown = findKnownTeam(options.awayTeam);
+      const teamCandidates = [homeKnown, awayKnown].filter((t): t is NonNullable<typeof t> => Boolean(t));
 
       for (const team of teamCandidates) {
         if (matchedId) break;
         const fixtures = await fetchTeamFixturesSSR(team).catch(() => []);
         const candidates = fixtures.filter((s) => {
+          const fhKnown = findKnownTeam(s.homeTeamName || '');
+          const faKnown = findKnownTeam(s.awayTeamName || '');
+
+          // Match by canonical FotMob Team ID first (handles "Man United" vs "Manchester United", "Nottm Forest" vs "Nottingham Forest")
+          if (homeKnown && awayKnown && fhKnown && faKnown) {
+            const idDirect = fhKnown.id === homeKnown.id && faKnown.id === awayKnown.id;
+            const idReverse = fhKnown.id === awayKnown.id && faKnown.id === homeKnown.id;
+            if (idDirect || idReverse) return true;
+          }
+
           const mh = norm(s.homeTeamName || '');
           const ma = norm(s.awayTeamName || '');
           if (!mh || !ma) return false;
