@@ -1,3 +1,5 @@
+import { findKnownTeam, fetchTeamFixturesSSR } from './fotmobTeams';
+
 export interface FotmobMatchResult {
   bestPhoto?: string;
   allPhotos: string[];
@@ -354,44 +356,32 @@ export const fotmobService = {
         Accept: 'application/json, text/plain, */*',
       };
 
-      // Use FotMob search/suggest API (public, no 401) to resolve matchId
+      // Resolve matchId via FotMob SSR /teams/{id}/overview/{slug} (bypasses Turnstile-gated search/suggest 403!)
       let matchedId: string | number | null = null;
-      const queries = [`${options.homeTeam} ${options.awayTeam}`, options.homeTeam];
       const nowMs = Date.now();
+      const MAX_AGE_MS = 72 * 60 * 60 * 1000;
 
-      for (const q of queries) {
+      const teamCandidates = [
+        findKnownTeam(options.homeTeam),
+        findKnownTeam(options.awayTeam),
+      ].filter((t): t is NonNullable<typeof t> => Boolean(t));
+
+      for (const team of teamCandidates) {
         if (matchedId) break;
-        const suggestRes = await fetch(
-          `https://www.fotmob.com/api/data/search/suggest?term=${encodeURIComponent(q)}&lang=en`,
-          { headers: browserHeaders }
-        ).catch(() => null);
+        const fixtures = await fetchTeamFixturesSSR(team).catch(() => []);
+        const candidates = fixtures.filter((s) => {
+          const mh = norm(s.homeTeamName || '');
+          const ma = norm(s.awayTeamName || '');
+          if (!mh || !ma) return false;
+          const direct =
+            (mh.includes(hNorm) || hNorm.includes(mh)) &&
+            (ma.includes(aNorm) || aNorm.includes(ma));
+          const reverse =
+            (mh.includes(aNorm) || aNorm.includes(mh)) &&
+            (ma.includes(hNorm) || hNorm.includes(ma));
+          return direct || reverse;
+        });
 
-        if (!suggestRes || !suggestRes.ok) continue;
-        const groups = (await suggestRes.json()) as any[];
-        const candidates: any[] = [];
-
-        if (Array.isArray(groups)) {
-          for (const g of groups) {
-            for (const s of g?.suggestions || []) {
-              if (s?.type !== 'match' || !s?.id) continue;
-              const mh = norm(s.homeTeamName || '');
-              const ma = norm(s.awayTeamName || '');
-              if (!mh || !ma) continue;
-              const direct =
-                (mh.includes(hNorm) || hNorm.includes(mh)) &&
-                (ma.includes(aNorm) || aNorm.includes(ma));
-              const reverse =
-                (mh.includes(aNorm) || aNorm.includes(mh)) &&
-                (ma.includes(hNorm) || hNorm.includes(ma));
-              if (direct || reverse) {
-                candidates.push(s);
-              }
-            }
-          }
-        }
-
-        // Strictly keep only matches within ±72 hours of now (never pick an old/future H2H fixture!)
-        const MAX_AGE_MS = 72 * 60 * 60 * 1000;
         const recentCandidates = candidates.filter((c) => {
           if (!c.matchDate) return false;
           const diff = Math.abs(nowMs - new Date(c.matchDate).getTime());
@@ -399,7 +389,6 @@ export const fotmobService = {
         });
 
         if (recentCandidates.length > 0) {
-          // Pick the match closest in time to right now (do NOT let status.finished pick an old fixture!)
           recentCandidates.sort((a, b) => {
             const aDiff = Math.abs(nowMs - new Date(a.matchDate).getTime());
             const bDiff = Math.abs(nowMs - new Date(b.matchDate).getTime());
