@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Zap, RefreshCw, Radio, Download, LogOut, User, TrendingUp, Trophy } from 'lucide-react';
+import { Zap, RefreshCw, Radio, Download, LogOut, User, TrendingUp, Trophy, Sun, Moon } from 'lucide-react';
 
 interface HeaderProps {
   onRefresh: () => void;
@@ -23,6 +23,25 @@ export const Header: React.FC<HeaderProps> = ({
   isFantasyActive,
 }) => {
   const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
+  const [isDark, setIsDark] = useState<boolean>(() => {
+    try {
+      return document.documentElement.classList.contains('dark');
+    } catch {
+      return false;
+    }
+  });
+
+  const toggleDarkMode = () => {
+    const next = !isDark;
+    setIsDark(next);
+    if (next) {
+      document.documentElement.classList.add('dark');
+      try { localStorage.setItem('xtra_theme', 'dark'); } catch {}
+    } else {
+      document.documentElement.classList.remove('dark');
+      try { localStorage.setItem('xtra_theme', 'light'); } catch {}
+    }
+  };
 
   useEffect(() => {
     const handleBeforeInstall = (e: Event) => {
@@ -116,6 +135,15 @@ export const Header: React.FC<HeaderProps> = ({
               <span>Install App</span>
             </button>
           )}
+
+          <button
+            onClick={toggleDarkMode}
+            className="flex items-center justify-center w-8 h-8 rounded-full bg-stone-200/70 hover:bg-stone-300/70 border border-stone-300/80 text-stone-700 transition-all cursor-pointer"
+            title={isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+            aria-label={isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+          >
+            {isDark ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4 text-stone-700" />}
+          </button>
 
           <button
             onClick={onRefresh}

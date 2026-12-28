@@ -1055,7 +1055,7 @@ export const TableMakerPanel: React.FC<TableMakerPanelProps> = ({ onSwitchMode }
                               {/* Club Crest & Name */}
                               <div className="flex-1 flex items-center gap-3 pl-2.5 min-w-0 pr-1.5">
                                 {row.team.logo ? (
-                                  <div className="w-11 h-11 rounded-xl bg-white p-1 flex items-center justify-center shadow-sm flex-shrink-0">
+                                  <div className="w-11 h-11 rounded-xl bg-white keep-light p-1 flex items-center justify-center shadow-sm flex-shrink-0">
                                     <img
                                       src={proxyImg(row.team.logo)}
                                       alt={row.team.displayName}
